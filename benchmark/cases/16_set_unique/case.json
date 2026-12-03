@@ -1,0 +1,15 @@
+{
+  "id": "16_set_unique",
+  "title": "set 去重排序",
+  "level": "basic",
+  "features": [
+    "set",
+    "stl"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "1 2 3\n",
+  "argv": []
+}

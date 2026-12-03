@@ -1,0 +1,67 @@
+{
+  "mode": "repair",
+  "status": "needs_review",
+  "source_lines": 500,
+  "chunk_count": 2,
+  "compile": {
+    "status": "passed",
+    "returncode": 0,
+    "stdout": "cjpm build success\n",
+    "stderr": "warning\u001b[0m: class 'Console' is deprecated. Use related global functions in the std.env instead.\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:337:13:\n\n    | \n\n337 |             Console.stdErr.write(\"FAIL: ${name}: ${error.message}\\n\")\n\n    |             ^^^^^^^ deprecated\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff deprecated`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n  ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:49:21:\n\n   | \n\n49 |                 let ignored = s.get(\"missing\")\n\n   |                     ^^^^^^^ unused variable\n\n   | \n\n   # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n  ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:68:21:\n\n   | \n\n68 |                 let ignored = s.ship(\"missing\", 1)\n\n   |                     ^^^^^^^ unused variable\n\n   | \n\n   # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:124:21:\n\n    | \n\n124 |                 let ignored = s.ship(\"a\", 1)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:159:21:\n\n    | \n\n159 |                 let ignored = s.low_stock(-1)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:214:21:\n\n    | \n\n214 |                 let ignored = s.ship(\"a\", 0)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:223:21:\n\n    | \n\n223 |                 let ignored = s.ship(\"a\", -1)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\n7 warnings generated, 7 warnings printed.\n\n",
+    "ascii_workdir": true
+  },
+  "tests": {
+    "status": "passed",
+    "returncode": 0,
+    "stdout": "\u001b[?25l\u001b[0J\u001b7\u001b[;r\u001b8\n\u001b[1F\u001b7\u001b[9999E\u001b8--------------------------------------------------------------------------------------------------\nProject tests finished, RESULT:\nSummary: TOTAL: 0\n    \u001b[32mPASSED\u001b[0m: 0, \u001b[32mSKIPPED\u001b[0m: 0, ERROR: 0\n    \u001b[31mFAILED\u001b[0m: 0\n--------------------------------------------------------------------------------------------------\n\u001b[0J\u001b7\u001b[;r\u001b8\u001b[?25hcjpm test success\n",
+    "stderr": "warning\u001b[0m: class 'Console' is deprecated. Use related global functions in the std.env instead.\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:337:13:\n\n    | \n\n337 |             Console.stdErr.write(\"FAIL: ${name}: ${error.message}\\n\")\n\n    |             ^^^^^^^ deprecated\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff deprecated`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n  ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:49:21:\n\n   | \n\n49 |                 let ignored = s.get(\"missing\")\n\n   |                     ^^^^^^^ unused variable\n\n   | \n\n   # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n  ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:68:21:\n\n   | \n\n68 |                 let ignored = s.ship(\"missing\", 1)\n\n   |                     ^^^^^^^ unused variable\n\n   | \n\n   # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:124:21:\n\n    | \n\n124 |                 let ignored = s.ship(\"a\", 1)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:159:21:\n\n    | \n\n159 |                 let ignored = s.low_stock(-1)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:214:21:\n\n    | \n\n214 |                 let ignored = s.ship(\"a\", 0)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:223:21:\n\n    | \n\n223 |                 let ignored = s.ship(\"a\", -1)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\n7 warnings generated, 7 warnings printed.\n\n",
+    "ascii_workdir": true
+  },
+  "compile_error_line_ratio": 0.0,
+  "test_failure_rate": null,
+  "formal_acceptance": false,
+  "unsupported": [
+    "Inventory.get 的 C++ 返回类型 const Stock& 是指向库存条目的只读引用；仓颉版本返回 Stock 值。已保存的返回值不会反映后续库存更新。",
+    "C++ 的 Inventory 是可按值复制的类，复制后两份库存相互独立；仓颉 class 的赋值共享同一实例。"
+  ],
+  "snapshots": [
+    "S0",
+    "S1"
+  ],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按顶层声明边界切分并生成符号契约；单条声明超过预算时不拆分并标记",
+    "非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收",
+    "CJPM 配置为模板，需按实际 SDK 校验；多片段组合及测试迁移仍可能需要人工处理",
+    "检测到非 ASCII 构建路径，已在 ASCII 临时目录执行；日志路径已回写，target 目录不保留构建产物",
+    "命令退出码不是逐用例失败率；未冻结配对测试，不计算正式验收指标",
+    "repair 模式不重新生成 S0/S1；每轮补丁保存在 repair-<n>/before|after|snapshot"
+  ],
+  "target_lines": 487,
+  "diagnostics": {
+    "errors": 0,
+    "warnings": 7,
+    "by_category": {}
+  },
+  "repairs": [
+    {
+      "round": 1,
+      "status": "applied",
+      "files": [
+        {
+          "path": "src/chunk_0002.cj",
+          "changed_ratio": 0.0058,
+          "major": false,
+          "before_sha": "cbb88b4132b4feff",
+          "after_sha": "f3410b306406408d"
+        }
+      ],
+      "major": false,
+      "approved_by": "config",
+      "compile_status": "passed",
+      "error_count_before": 2,
+      "error_count_after": 0
+    }
+  ],
+  "remaining_diagnostics": []
+}

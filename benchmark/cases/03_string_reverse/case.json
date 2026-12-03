@@ -1,0 +1,15 @@
+{
+  "id": "03_string_reverse",
+  "title": "字符串反转",
+  "level": "basic",
+  "features": [
+    "string",
+    "algorithm"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "cnartdx\n",
+  "argv": []
+}

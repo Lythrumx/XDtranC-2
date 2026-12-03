@@ -1,0 +1,16 @@
+{
+  "id": "06_unique_ptr_raii",
+  "title": "unique_ptr 与 RAII",
+  "level": "intermediate",
+  "features": [
+    "unique_ptr",
+    "raii",
+    "destructor"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "1\n0\n",
+  "argv": []
+}

@@ -1,0 +1,170 @@
+status: passed
+returncode: 0
+--- stdout ---
+PASS: empty
+PASS: create
+PASS: duplicate
+PASS: empty_id
+PASS: empty_name
+PASS: negative_price
+PASS: price_limit
+PASS: negative_stock
+PASS: stock_limit
+PASS: unknown_get
+PASS: unknown_restock
+PASS: unknown_reserve
+PASS: unknown_release
+PASS: unknown_ship
+PASS: unknown_erase
+PASS: restock
+PASS: restock_overflow
+PASS: reserve
+PASS: reserve_excess
+PASS: release
+PASS: release_excess
+PASS: ship
+PASS: ship_excess
+PASS: erase
+PASS: erase_reserved
+PASS: low_stock_sorted
+PASS: low_stock_reserved
+PASS: negative_threshold
+PASS: large_value
+PASS: free_product
+PASS: restock_zero
+PASS: restock_negative
+PASS: reserve_zero
+PASS: reserve_negative
+PASS: release_zero
+PASS: release_negative
+PASS: ship_zero
+PASS: ship_negative
+PASS: lifecycle_1
+PASS: lifecycle_2
+PASS: lifecycle_3
+PASS: lifecycle_4
+PASS: lifecycle_5
+PASS: lifecycle_6
+PASS: lifecycle_7
+PASS: lifecycle_8
+PASS: lifecycle_9
+TOTAL=47 FAILED=0
+
+cjpm run finished
+
+--- stderr ---
+warning: class 'Console' is deprecated. Use related global functions in the std.env instead.
+
+   ==> outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:337:13:
+
+    | 
+
+337 |             Console.stdErr.write("FAIL: ${name}: ${error.message}\n")
+
+    |             ^^^^^^^ deprecated
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff deprecated`
+
+
+
+warning: unused variable:'ignored'
+
+  ==> outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:49:21:
+
+   | 
+
+49 |                 let ignored = s.get("missing")
+
+   |                     ^^^^^^^ unused variable
+
+   | 
+
+   # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning: unused variable:'ignored'
+
+  ==> outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:68:21:
+
+   | 
+
+68 |                 let ignored = s.ship("missing", 1)
+
+   |                     ^^^^^^^ unused variable
+
+   | 
+
+   # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning: unused variable:'ignored'
+
+   ==> outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:124:21:
+
+    | 
+
+124 |                 let ignored = s.ship("a", 1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning: unused variable:'ignored'
+
+   ==> outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:159:21:
+
+    | 
+
+159 |                 let ignored = s.low_stock(-1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning: unused variable:'ignored'
+
+   ==> outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:214:21:
+
+    | 
+
+214 |                 let ignored = s.ship("a", 0)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning: unused variable:'ignored'
+
+   ==> outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:223:21:
+
+    | 
+
+223 |                 let ignored = s.ship("a", -1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+7 warnings generated, 7 warnings printed.
+
+

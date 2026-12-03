@@ -1,0 +1,42 @@
+status: passed
+returncode: 0
+--- stdout ---
+PASS: empty_cart
+PASS: add_product
+PASS: merge_quantity
+PASS: multiple_products
+PASS: discount
+PASS: rounding
+PASS: full_discount
+PASS: sorted_names
+PASS: remove
+PASS: clear
+PASS: invalid_input
+PASS: conflict_preserves_state
+PASS: quantity_limit
+PASS: invalid_discount
+PASS: large_total
+TOTAL=15 FAILED=0
+
+cjpm run finished
+
+--- stderr ---
+warning: class 'Console' is deprecated. Use related global functions in the std.env instead.
+
+   ==> outputs\real-convert\cart-pathfix\target\src\chunk_0001.cj:226:13:
+
+    | 
+
+226 |             Console.stdErr.write("FAIL: ${name}: ${error.message}\n")
+
+    |             ^^^^^^^ deprecated
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff deprecated`
+
+
+
+1 warning generated, 1 warning printed.
+
+

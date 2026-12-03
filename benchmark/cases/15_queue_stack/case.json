@@ -1,0 +1,16 @@
+{
+  "id": "15_queue_stack",
+  "title": "队列与栈",
+  "level": "intermediate",
+  "features": [
+    "queue",
+    "stack",
+    "stl"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "3 2 1\n",
+  "argv": []
+}

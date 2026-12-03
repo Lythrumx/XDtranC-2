@@ -1,0 +1,3 @@
+# Optional: libclang Python bindings for the fast cursor backend.
+# The frontend falls back to clang -ast-dump=json (or heuristic) without it.
+libclang>=18

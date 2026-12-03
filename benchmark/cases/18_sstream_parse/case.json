@@ -1,0 +1,16 @@
+{
+  "id": "18_sstream_parse",
+  "title": "stringstream 解析",
+  "level": "intermediate",
+  "features": [
+    "sstream",
+    "string",
+    "stoi"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "10\n",
+  "argv": []
+}

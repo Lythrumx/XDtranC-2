@@ -1,0 +1,16 @@
+{
+  "id": "11_struct_compare",
+  "title": "结构体比较与 set",
+  "level": "intermediate",
+  "features": [
+    "struct",
+    "operator<",
+    "set"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "1,1\n1,2\n2,1\n",
+  "argv": []
+}

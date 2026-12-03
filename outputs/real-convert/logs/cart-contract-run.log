@@ -1,0 +1,58 @@
+status: passed
+returncode: 0
+--- stdout ---
+PASS: empty_cart
+PASS: add_product
+PASS: merge_quantity
+PASS: multiple_products
+PASS: discount
+PASS: rounding
+PASS: full_discount
+PASS: sorted_names
+PASS: remove
+PASS: clear
+PASS: invalid_input
+PASS: conflict_preserves_state
+PASS: quantity_limit
+PASS: invalid_discount
+PASS: large_total
+TOTAL=15 FAILED=0
+
+cjpm run finished
+
+--- stderr ---
+warning: unused variable:'ignored'
+
+   ==> outputs\real-convert\cart-contract2\target\src\chunk_0001.cj:209:21:
+
+    | 
+
+209 |                 let ignored = c_invalid_total(-1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning: unused variable:'ignored'
+
+   ==> outputs\real-convert\cart-contract2\target\src\chunk_0001.cj:213:21:
+
+    | 
+
+213 |                 let ignored = c_invalid_total(101)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+2 warnings generated, 2 warnings printed.
+
+

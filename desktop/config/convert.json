@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://4router.net/v1/chat/completions",
+  "model": "gpt-6.2-sol",
+  "api_key_env": "CUSTOM_PROVIDER_4ROUTER_API_KEY",
+  "approve_source_upload": true,
+  "approve_commands": true,
+  "approve_repairs": false,
+  "max_output_tokens": 16384,
+  "repair_rounds": 3,
+  "compile_argv": ["cjpm", "build"],
+  "test_argv": ["cjpm", "run"]
+}

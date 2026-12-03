@@ -1,0 +1,7 @@
+{
+  "status": "failed",
+  "returncode": 1,
+  "stdout": "",
+  "stderr": "error\u001b[0m: 'main' is missing\n\n ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\cart-contract\\target\\src\\chunk_0001.cj:1:1:\n\n  | \n\n1 | package migration\n\n  | ^ \n\n  | \n\n\n\n1 error generated, 1 error printed.\n\nError: failed to compile package `migration`, return code is 1\nError: cjpm build failed\n",
+  "ascii_workdir": true
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "severity": "warning",
+    "message": "class 'Console' is deprecated. Use related global functions in the std.env instead.",
+    "file": "src/chunk_0002.cj",
+    "line": 337,
+    "column": 13,
+    "category": "other",
+    "key": "src/chunk_0002.cj:337:13:class 'Console' is deprecated. Use related global functions in the std.env instead.",
+    "context": "335:         } catch (error: Exception) {\n336:             failed += 1\n337:             Console.stdErr.write(\"FAIL: ${name}: ${error.message}\\n\")\n338:         }\n339:     }"
+  },
+  {
+    "severity": "warning",
+    "message": "unused variable:'ignored'",
+    "file": "src/chunk_0002.cj",
+    "line": 49,
+    "column": 21,
+    "category": "other",
+    "key": "src/chunk_0002.cj:49:21:unused variable:'ignored'",
+    "context": "47:             let s = Inventory()\n48:             invalid({ =>\n49:                 let ignored = s.get(\"missing\")\n50:                 ()\n51:             })"
+  },
+  {
+    "severity": "warning",
+    "message": "unused variable:'ignored'",
+    "file": "src/chunk_0002.cj",
+    "line": 68,
+    "column": 21,
+    "category": "other",
+    "key": "src/chunk_0002.cj:68:21:unused variable:'ignored'",
+    "context": "66:             let s = Inventory()\n67:             invalid({ =>\n68:                 let ignored = s.ship(\"missing\", 1)\n69:                 ()\n70:             })"
+  },
+  {
+    "severity": "warning",
+    "message": "unused variable:'ignored'",
+    "file": "src/chunk_0002.cj",
+    "line": 124,
+    "column": 21,
+    "category": "other",
+    "key": "src/chunk_0002.cj:124:21:unused variable:'ignored'",
+    "context": "122:             s.create(\"a\", \"Apple\", 10, 5)\n123:             invalid({ =>\n124:                 let ignored = s.ship(\"a\", 1)\n125:                 ()\n126:             })"
+  },
+  {
+    "severity": "warning",
+    "message": "unused variable:'ignored'",
+    "file": "src/chunk_0002.cj",
+    "line": 159,
+    "column": 21,
+    "category": "other",
+    "key": "src/chunk_0002.cj:159:21:unused variable:'ignored'",
+    "context": "157:             let s = Inventory()\n158:             invalid({ =>\n159:                 let ignored = s.low_stock(-1)\n160:                 ()\n161:             })"
+  },
+  {
+    "severity": "warning",
+    "message": "unused variable:'ignored'",
+    "file": "src/chunk_0002.cj",
+    "line": 214,
+    "column": 21,
+    "category": "other",
+    "key": "src/chunk_0002.cj:214:21:unused variable:'ignored'",
+    "context": "212:             s.create(\"a\", \"Apple\", 10, 5)\n213:             invalid({ =>\n214:                 let ignored = s.ship(\"a\", 0)\n215:                 ()\n216:             })"
+  },
+  {
+    "severity": "warning",
+    "message": "unused variable:'ignored'",
+    "file": "src/chunk_0002.cj",
+    "line": 223,
+    "column": 21,
+    "category": "other",
+    "key": "src/chunk_0002.cj:223:21:unused variable:'ignored'",
+    "context": "221:             s.create(\"a\", \"Apple\", 10, 5)\n222:             invalid({ =>\n223:                 let ignored = s.ship(\"a\", -1)\n224:                 ()\n225:             })"
+  }
+]

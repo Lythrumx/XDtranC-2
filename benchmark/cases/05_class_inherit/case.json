@@ -1,0 +1,17 @@
+{
+  "id": "05_class_inherit",
+  "title": "类继承与虚函数",
+  "level": "intermediate",
+  "features": [
+    "class",
+    "inheritance",
+    "virtual",
+    "unique_ptr"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "9.14\n",
+  "argv": []
+}

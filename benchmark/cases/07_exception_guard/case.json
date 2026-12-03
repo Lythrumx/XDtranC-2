@@ -1,0 +1,15 @@
+{
+  "id": "07_exception_guard",
+  "title": "异常处理",
+  "level": "intermediate",
+  "features": [
+    "exception",
+    "runtime_error"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "5\ncaught:zero\n",
+  "argv": []
+}

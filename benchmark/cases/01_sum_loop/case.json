@@ -1,0 +1,15 @@
+{
+  "id": "01_sum_loop",
+  "title": "循环求和",
+  "level": "basic",
+  "features": [
+    "loop",
+    "function"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "5050\n",
+  "argv": []
+}

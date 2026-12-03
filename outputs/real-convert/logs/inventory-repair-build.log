@@ -1,0 +1,121 @@
+﻿status: passed
+returncode: 0
+--- stdout ---
+cjpm build success
+
+--- stderr ---
+warning[0m: class 'Console' is deprecated. Use related global functions in the std.env instead.
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:337:13:
+
+    | 
+
+337 |             Console.stdErr.write("FAIL: ${name}: ${error.message}\n")
+
+    |             ^^^^^^^ deprecated
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff deprecated`
+
+
+
+warning[0m: unused variable:'ignored'
+
+  ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:49:21:
+
+   | 
+
+49 |                 let ignored = s.get("missing")
+
+   |                     ^^^^^^^ unused variable
+
+   | 
+
+   # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+  ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:68:21:
+
+   | 
+
+68 |                 let ignored = s.ship("missing", 1)
+
+   |                     ^^^^^^^ unused variable
+
+   | 
+
+   # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:124:21:
+
+    | 
+
+124 |                 let ignored = s.ship("a", 1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:159:21:
+
+    | 
+
+159 |                 let ignored = s.low_stock(-1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:214:21:
+
+    | 
+
+214 |                 let ignored = s.ship("a", 0)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-repair-demo\target\src\chunk_0002.cj:223:21:
+
+    | 
+
+223 |                 let ignored = s.ship("a", -1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+7 warnings generated, 7 warnings printed.
+
+

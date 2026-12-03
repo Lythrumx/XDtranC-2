@@ -1,0 +1,16 @@
+[
+  {
+    "source": "inventory.cpp",
+    "start": 1,
+    "end": 386,
+    "target": "src/chunk_0001.cj",
+    "mapping": "chunk-level"
+  },
+  {
+    "source": "inventory.cpp",
+    "start": 387,
+    "end": 500,
+    "target": "src/chunk_0002.cj",
+    "mapping": "chunk-level"
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "id": "19_binary_search",
+  "title": "二分查找",
+  "level": "basic",
+  "features": [
+    "algorithm",
+    "lower_bound"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "3\n",
+  "argv": []
+}

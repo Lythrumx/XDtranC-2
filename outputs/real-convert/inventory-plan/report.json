@@ -1,0 +1,22 @@
+{
+  "mode": "analyze",
+  "status": "analyzed",
+  "source_lines": 500,
+  "chunk_count": 2,
+  "compile": {
+    "status": "not_run"
+  },
+  "tests": {
+    "status": "not_run"
+  },
+  "compile_error_line_ratio": null,
+  "test_failure_rate": null,
+  "formal_acceptance": false,
+  "unsupported": [],
+  "snapshots": [],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按顶层声明边界切分并生成符号契约；单条声明超过预算时不拆分并标记",
+    "非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收"
+  ]
+}

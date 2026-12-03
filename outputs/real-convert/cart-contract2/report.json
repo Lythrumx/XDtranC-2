@@ -1,0 +1,37 @@
+{
+  "mode": "convert",
+  "status": "needs_review",
+  "source_lines": 206,
+  "chunk_count": 1,
+  "compile": {
+    "status": "passed",
+    "returncode": 0,
+    "stdout": "cjpm build success\n",
+    "stderr": "warning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\cart-contract2\\target\\src\\chunk_0001.cj:209:21:\n\n    | \n\n209 |                 let ignored = c_invalid_total(-1)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\cart-contract2\\target\\src\\chunk_0001.cj:213:21:\n\n    | \n\n213 |                 let ignored = c_invalid_total(101)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\n2 warnings generated, 2 warnings printed.\n\n",
+    "ascii_workdir": true
+  },
+  "tests": {
+    "status": "passed",
+    "returncode": 0,
+    "stdout": "\u001b[?25l\u001b[0J\u001b7\u001b[;r\u001b8\n\u001b[1F\u001b7\u001b[9999E\u001b8--------------------------------------------------------------------------------------------------\nProject tests finished, RESULT:\nSummary: TOTAL: 0\n    \u001b[32mPASSED\u001b[0m: 0, \u001b[32mSKIPPED\u001b[0m: 0, ERROR: 0\n    \u001b[31mFAILED\u001b[0m: 0\n--------------------------------------------------------------------------------------------------\n\u001b[0J\u001b7\u001b[;r\u001b8\u001b[?25hcjpm test success\n",
+    "stderr": "warning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\cart-contract2\\target\\src\\chunk_0001.cj:209:21:\n\n    | \n\n209 |                 let ignored = c_invalid_total(-1)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\nwarning\u001b[0m: unused variable:'ignored'\n\n   ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\cart-contract2\\target\\src\\chunk_0001.cj:213:21:\n\n    | \n\n213 |                 let ignored = c_invalid_total(101)\n\n    |                     ^^^^^^^ unused variable\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff unused`\n\n\n\n2 warnings generated, 2 warnings printed.\n\n",
+    "ascii_workdir": true
+  },
+  "compile_error_line_ratio": null,
+  "test_failure_rate": null,
+  "formal_acceptance": false,
+  "unsupported": [],
+  "snapshots": [
+    "S0",
+    "S1"
+  ],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按顶层声明边界切分并生成符号契约；单条声明超过预算时不拆分并标记",
+    "非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收",
+    "CJPM 配置为模板，需按实际 SDK 校验；多片段组合及测试迁移仍可能需要人工处理",
+    "检测到非 ASCII 构建路径，已在 ASCII 临时目录执行；日志路径已回写，target 目录不保留构建产物",
+    "命令退出码不是逐用例失败率；未冻结配对测试，不计算正式验收指标"
+  ],
+  "target_lines": 244
+}

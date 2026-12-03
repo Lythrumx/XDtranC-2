@@ -1,0 +1,16 @@
+{
+  "id": "09_sort_lambda",
+  "title": "lambda 排序",
+  "level": "basic",
+  "features": [
+    "lambda",
+    "algorithm",
+    "sort"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "5 4 3 2 1\n",
+  "argv": []
+}

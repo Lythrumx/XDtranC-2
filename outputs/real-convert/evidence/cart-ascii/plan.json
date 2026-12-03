@@ -1,0 +1,43 @@
+{
+  "root": "D:\\Cangjie\\runs\\input\\cart",
+  "analysis": "heuristic-not-clang",
+  "source_lines": 206,
+  "files": [
+    {
+      "path": "cart.cpp",
+      "bytes": 7068,
+      "sha256": "90e0f6082fefa9d35df4c2c9b84c8261552e06174d30ceb5393d57d16c863ad3",
+      "kind": "source",
+      "lines": 206,
+      "includes": [
+        "algorithm",
+        "functional",
+        "iostream",
+        "map",
+        "stdexcept",
+        "string",
+        "vector"
+      ],
+      "symbols": [
+        "Product",
+        "Cart",
+        "Item"
+      ]
+    }
+  ],
+  "chunks": [
+    {
+      "id": 1,
+      "path": "cart.cpp",
+      "start": 1,
+      "end": 206,
+      "text": "#include <algorithm>\r\n#include <functional>\r\n#include <iostream>\r\n#include <map>\r\n#include <stdexcept>\r\n#include <string>\r\n#include <vector>\r\n\r\nstruct Product {\r\n    std::string name;\r\n    int price_cents;\r\n};\r\n\r\nclass Cart {\r\npublic:\r\n    void add(const std::string& id, const std::string& name,\r\n             int price_cents, int quantity) {\r\n        if (id.empty() || name.empty()) {\r\n            throw std::invalid_argument(\"empty product identity\");\r\n        }\r\n        if (price_cents < 0 || quantity <= 0 || quantity > 1000) {\r\n            throw std::invalid_argument(\"invalid price or quantity\");\r\n        }\r\n        if (price_cents > 1000000) {\r\n            throw std::invalid_argument(\"price exceeds limit\");\r\n        }\r\n        auto found = items_.find(id);\r\n        if (found != items_.end()) {\r\n            if (found->second.product.price_cents != price_cents ||\r\n                found->second.product.name != name) {\r\n                throw std::invalid_argument(\"conflicting product\");\r\n            }\r\n            if (found->second.quantity + quantity > 1000) {\r\n                throw std::invalid_argument(\"quantity exceeds limit\");\r\n            }\r\n            found->second.quantity += quantity;\r\n        } else {\r\n            items_.emplace(id, Item{Product{name, price_cents}, quantity});\r\n        }\r\n    }\r\n\r\n    bool remove(const std::string& id) {\r\n        return items_.erase(id) != 0;\r\n    }\r\n\r\n    int quantity(const std::string& id) const {\r\n        auto found = items_.find(id);\r\n        return found == items_.end() ? 0 : found->second.quantity;\r\n    }\r\n\r\n    long long subtotal() const {\r\n        long long result = 0;\r\n        for (const auto& entry : items_) {\r\n            result += static_cast<long long>(entry.second.product.price_cents)\r\n                    * entry.second.quantity;\r\n        }\r\n        return result;\r\n    }\r\n\r\n    long long total(int discount_percent) const {\r\n        if (discount_percent < 0 || discount_percent > 100) {\r\n            throw std::invalid_argument(\"invalid discount\");\r\n        }\r\n        // Integer cents: round down after applying the discount.\r\n        return subtotal() * (100 - discount_percent) / 100;\r\n    }\r\n\r\n    std::vector<std::string> names() const {\r\n        std::vector<std::string> result;\r\n        for (const auto& entry : items_) {\r\n            result.push_back(entry.second.product.name);\r\n        }\r\n        std::sort(result.begin(), result.end());\r\n        return result;\r\n    }\r\n\r\n    std::size_t size() const { return items_.size(); }\r\n    void clear() { items_.clear(); }\r\n\r\nprivate:\r\n    struct Item {\r\n        Product product;\r\n        int quantity;\r\n    };\r\n    std::map<std::string, Item> items_;\r\n};\r\n\r\nvoid expect(bool condition, const std::string& message) {\r\n    if (!condition) throw std::runtime_error(message);\r\n}\r\n\r\nvoid expect_invalid(const std::function<void()>& operation) {\r\n    try {\r\n        operation();\r\n    } catch (const std::invalid_argument&) {\r\n        return;\r\n    }\r\n    throw std::runtime_error(\"expected invalid_argument\");\r\n}\r\n\r\nint main() {\r\n    using Test = std::pair<std::string, std::function<void()>>;\r\n    const std::vector<Test> tests = {\r\n        {\"empty_cart\", [] {\r\n            Cart c;\r\n            expect(c.size() == 0 && c.subtotal() == 0, \"empty state\");\r\n        }},\r\n        {\"add_product\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 125, 2);\r\n            expect(c.size() == 1 && c.subtotal() == 250, \"add\");\r\n        }},\r\n        {\"merge_quantity\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 125, 2);\r\n            c.add(\"a\", \"Apple\", 125, 3);\r\n            expect(c.quantity(\"a\") == 5 && c.size() == 1, \"merge\");\r\n        }},\r\n        {\"multiple_products\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 125, 2);\r\n            c.add(\"b\", \"Bread\", 300, 1);\r\n            expect(c.subtotal() == 550, \"subtotal\");\r\n        }},\r\n        {\"discount\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 125, 2);\r\n            expect(c.total(20) == 200, \"discount\");\r\n        }},\r\n        {\"rounding\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 101, 1);\r\n            expect(c.total(50) == 50, \"round down\");\r\n        }},\r\n        {\"full_discount\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 125, 1);\r\n            expect(c.total(100) == 0 && c.total(0) == 125, \"endpoints\");\r\n        }},\r\n        {\"sorted_names\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Zebra\", 10, 1);\r\n            c.add(\"z\", \"Apple\", 10, 1);\r\n            expect(c.names() == std::vector<std::string>{\"Apple\", \"Zebra\"}, \"sort\");\r\n        }},\r\n        {\"remove\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 125, 1);\r\n            expect(c.remove(\"a\") && !c.remove(\"a\"), \"remove\");\r\n            expect(c.subtotal() == 0 && c.quantity(\"a\") == 0, \"removed state\");\r\n        }},\r\n        {\"clear\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 125, 1);\r\n            c.clear();\r\n            expect(c.size() == 0 && c.names().empty(), \"clear\");\r\n        }},\r\n        {\"invalid_input\", [] {\r\n            Cart c;\r\n            expect_invalid([&] { c.add(\"\", \"Apple\", 10, 1); });\r\n            expect_invalid([&] { c.add(\"a\", \"\", 10, 1); });\r\n            expect_invalid([&] { c.add(\"a\", \"Apple\", -1, 1); });\r\n            expect_invalid([&] { c.add(\"a\", \"Apple\", 10, 0); });\r\n            expect_invalid([&] { c.add(\"a\", \"Apple\", 10, 1001); });\r\n            expect_invalid([&] { c.add(\"a\", \"Apple\", 1000001, 1); });\r\n            expect(c.size() == 0, \"invalid input changed state\");\r\n        }},\r\n        {\"conflict_preserves_state\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 125, 2);\r\n            expect_invalid([&] { c.add(\"a\", \"Apple\", 126, 1); });\r\n            expect_invalid([&] { c.add(\"a\", \"Pear\", 125, 1); });\r\n            expect(c.quantity(\"a\") == 2 && c.subtotal() == 250, \"mutation\");\r\n        }},\r\n        {\"quantity_limit\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"Apple\", 1, 1000);\r\n            expect_invalid([&] { c.add(\"a\", \"Apple\", 1, 1); });\r\n            expect(c.quantity(\"a\") == 1000, \"limit mutation\");\r\n        }},\r\n        {\"invalid_discount\", [] {\r\n            Cart c;\r\n            expect_invalid([&] { (void)c.total(-1); });\r\n            expect_invalid([&] { (void)c.total(101); });\r\n        }},\r\n        {\"large_total\", [] {\r\n            Cart c;\r\n            c.add(\"a\", \"A\", 1000000, 1000);\r\n            c.add(\"b\", \"B\", 1000000, 1000);\r\n            c.add(\"c\", \"C\", 1000000, 1000);\r\n            expect(c.subtotal() == 3000000000LL, \"64-bit total\");\r\n        }}\r\n    };\r\n    int failed = 0;\r\n    for (const auto& test : tests) {\r\n        try {\r\n            test.second();\r\n            std::cout << \"PASS: \" << test.first << '\\n';\r\n        } catch (const std::exception& error) {\r\n            ++failed;\r\n            std::cerr << \"FAIL: \" << test.first << \": \" << error.what() << '\\n';\r\n        }\r\n    }\r\n    std::cout << \"TOTAL=\" << tests.size() << \" FAILED=\" << failed << '\\n';\r\n    return failed == 0 ? 0 : 1;\r\n}\r\n"
+    }
+  ],
+  "warnings": [],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按行字符预算切分，可能切断声明；非精确 tokenizer 预算",
+    "资源仅清点，不自动迁移；尚不支持正式验收"
+  ]
+}

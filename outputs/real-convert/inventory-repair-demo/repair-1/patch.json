@@ -1,0 +1,37 @@
+{
+  "round": 1,
+  "status": "applied",
+  "major": false,
+  "approved_by": "config",
+  "files": [
+    {
+      "path": "src/chunk_0002.cj",
+      "changed_ratio": 0.0058,
+      "major": false,
+      "before_sha": "cbb88b4132b4feff",
+      "after_sha": "f3410b306406408d"
+    }
+  ],
+  "diagnostics_before": [
+    {
+      "severity": "error",
+      "message": "'println' is not accessible in package 'std.env'",
+      "file": "src/chunk_0002.cj",
+      "line": 3,
+      "column": 8,
+      "category": "import",
+      "key": "src/chunk_0002.cj:3:8:'println' is not accessible in package 'std.env'",
+      "context": "1: package migration\n2: \n3: import std.env.{println, eprintln}\n4: \n5: main(): Int64 {"
+    },
+    {
+      "severity": "error",
+      "message": "'eprintln' is not accessible in package 'std.env'",
+      "file": "src/chunk_0002.cj",
+      "line": 3,
+      "column": 8,
+      "category": "import",
+      "key": "src/chunk_0002.cj:3:8:'eprintln' is not accessible in package 'std.env'",
+      "context": "1: package migration\n2: \n3: import std.env.{println, eprintln}\n4: \n5: main(): Int64 {"
+    }
+  ]
+}

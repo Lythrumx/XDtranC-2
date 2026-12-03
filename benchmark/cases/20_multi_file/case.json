@@ -1,0 +1,19 @@
+{
+  "id": "20_multi_file",
+  "title": "多文件调用",
+  "level": "advanced",
+  "features": [
+    "multi-file",
+    "header",
+    "function"
+  ],
+  "sources": [
+    "src/main.cpp",
+    "src/math_utils.cpp"
+  ],
+  "include_dirs": [
+    "include"
+  ],
+  "expected": "33\n",
+  "argv": []
+}

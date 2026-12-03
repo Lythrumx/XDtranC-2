@@ -1,0 +1,33 @@
+{
+  "mode": "convert",
+  "status": "blocked",
+  "source_lines": 206,
+  "chunk_count": 1,
+  "compile": {
+    "status": "failed",
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "error\u001b[0m: 'main' is missing\n\n ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\cart-contract\\target\\src\\chunk_0001.cj:1:1:\n\n  | \n\n1 | package migration\n\n  | ^ \n\n  | \n\n\n\n1 error generated, 1 error printed.\n\nError: failed to compile package `migration`, return code is 1\nError: cjpm build failed\n",
+    "ascii_workdir": true
+  },
+  "tests": {
+    "status": "not_run"
+  },
+  "compile_error_line_ratio": null,
+  "test_failure_rate": null,
+  "formal_acceptance": false,
+  "unsupported": [],
+  "snapshots": [
+    "S0",
+    "S1"
+  ],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按顶层声明边界切分并生成符号契约；单条声明超过预算时不拆分并标记",
+    "非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收",
+    "CJPM 配置为模板，需按实际 SDK 校验；多片段组合及测试迁移仍可能需要人工处理",
+    "检测到非 ASCII 构建路径，已在 ASCII 临时目录执行；日志路径已回写，target 目录不保留构建产物",
+    "命令退出码不是逐用例失败率；未冻结配对测试，不计算正式验收指标"
+  ],
+  "target_lines": 236
+}

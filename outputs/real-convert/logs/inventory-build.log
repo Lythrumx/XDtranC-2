@@ -1,0 +1,56 @@
+﻿status: failed
+returncode: 1
+--- stdout ---
+
+--- stderr ---
+error[0m: 'getMessage' is not a member of class 'Exception'
+
+   ==> D:\Cangjie\runs\inventory\target\src\chunk_0002.cj:104:58:
+
+    | 
+
+104 |             Console.stdErr.write("FAIL: ${name}: ${error.getMessage()}\n")
+
+    |                                                          ^^^^^^^^^^ 
+
+    | 
+
+
+
+warning[0m: class 'Console' is deprecated. Use related global functions in the std.env instead.
+
+   ==> D:\Cangjie\runs\inventory\target\src\chunk_0002.cj:104:13:
+
+    | 
+
+104 |             Console.stdErr.write("FAIL: ${name}: ${error.getMessage()}\n")
+
+    |             ^^^^^^^ deprecated
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff deprecated`
+
+
+
+error[0m: 'main' is missing
+
+ ==> D:\Cangjie\runs\inventory\target\src\chunk_0001.cj:1:1:
+
+  | 
+
+1 | package migration
+
+  | ^ 
+
+  | 
+
+
+
+2 errors generated, 2 errors printed.
+
+1 warning generated, 1 warning printed.
+
+Error: failed to compile package `migration`, return code is 1
+Error: cjpm build failed
+

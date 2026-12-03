@@ -1,0 +1,15 @@
+{
+  "id": "10_file_io",
+  "title": "文件读写",
+  "level": "intermediate",
+  "features": [
+    "fstream",
+    "io"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "hello\n",
+  "argv": []
+}

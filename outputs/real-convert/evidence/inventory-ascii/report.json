@@ -1,0 +1,36 @@
+{
+  "mode": "convert",
+  "status": "blocked",
+  "source_lines": 500,
+  "chunk_count": 2,
+  "compile": {
+    "status": "failed",
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "error\u001b[0m: 'getMessage' is not a member of class 'Exception'\n\n   ==> D:\\Cangjie\\runs\\inventory\\target\\src\\chunk_0002.cj:104:58:\n\n    | \n\n104 |             Console.stdErr.write(\"FAIL: ${name}: ${error.getMessage()}\\n\")\n\n    |                                                          ^^^^^^^^^^ \n\n    | \n\n\n\nwarning\u001b[0m: class 'Console' is deprecated. Use related global functions in the std.env instead.\n\n   ==> D:\\Cangjie\\runs\\inventory\\target\\src\\chunk_0002.cj:104:13:\n\n    | \n\n104 |             Console.stdErr.write(\"FAIL: ${name}: ${error.getMessage()}\\n\")\n\n    |             ^^^^^^^ deprecated\n\n    | \n\n    # note: this warning can be suppressed by setting the compiler option `-Woff deprecated`\n\n\n\nerror\u001b[0m: 'main' is missing\n\n ==> D:\\Cangjie\\runs\\inventory\\target\\src\\chunk_0001.cj:1:1:\n\n  | \n\n1 | package migration\n\n  | ^ \n\n  | \n\n\n\n2 errors generated, 2 errors printed.\n\n1 warning generated, 1 warning printed.\n\nError: failed to compile package `migration`, return code is 1\nError: cjpm build failed\n"
+  },
+  "tests": {
+    "status": "not_run"
+  },
+  "compile_error_line_ratio": null,
+  "test_failure_rate": null,
+  "formal_acceptance": false,
+  "unsupported": [
+    "inventory.cpp: 片段在 lifecycle_1 测试体内截断，无法完整迁移该测试。",
+    "inventory.cpp: 原 main 的剩余测试列表及执行逻辑未提供，无法保留可执行入口；已将定义完整的测试按原顺序迁移到 inventoryTests()。",
+    "片段开头只有前一测试的最后两条语句，缺少测试名称及 s 的初始化和前置操作，无法将其还原为完整测试。请将补齐后的该测试连同其他前置测试按原顺序传入 precedingTests。",
+    "片段未包含 Inventory 和 expect 的定义，也未包含原入口的开头。此文件复用同包的 Inventory，由调用方传入迁移后的 expect，并由原入口接收运行器返回的退出码。"
+  ],
+  "snapshots": [
+    "S0",
+    "S1"
+  ],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按行字符预算切分，可能切断声明；非精确 tokenizer 预算",
+    "资源仅清点，不自动迁移；尚不支持正式验收",
+    "CJPM 配置为模板，需按实际 SDK 校验；多片段组合及测试迁移仍可能需要人工处理",
+    "命令退出码不是逐用例失败率；未冻结配对测试，不计算正式验收指标"
+  ],
+  "target_lines": 501
+}

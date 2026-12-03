@@ -1,0 +1,41 @@
+﻿status: passed
+returncode: 0
+--- stdout ---
+cjpm build success
+
+--- stderr ---
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\cart-contract2\target\src\chunk_0001.cj:209:21:
+
+    | 
+
+209 |                 let ignored = c_invalid_total(-1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\cart-contract2\target\src\chunk_0001.cj:213:21:
+
+    | 
+
+213 |                 let ignored = c_invalid_total(101)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+2 warnings generated, 2 warnings printed.
+
+

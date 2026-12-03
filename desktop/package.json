@@ -1,0 +1,87 @@
+{
+  "name": "xdtranc-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "XDtranC C++ to Cangjie migration workbench demo",
+  "author": "34381",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke",
+    "dist": "electron-builder --dir --win",
+    "smoke:clang": "electron . --smoke --smoke-clang",
+    "smoke:convert": "electron . --smoke --smoke-convert"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.xdtranc.workbench",
+    "productName": "XDtranC Workbench",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "styles.css",
+      "config/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../xdtranc/engine.py",
+        "to": "xdtranc/engine.py"
+      },
+      {
+        "from": "../xdtranc/frontend",
+        "to": "xdtranc/frontend",
+        "filter": [
+          "**/*.py",
+          "**/*.md",
+          "**/*.cpp",
+          "**/*.h",
+          "**/*.hpp",
+          "**/*.txt"
+        ]
+      },
+      {
+        "from": "../outputs/real-convert",
+        "to": "outputs/real-convert",
+        "filter": [
+          "**/*.json",
+          "**/*.cj",
+          "**/*.toml"
+        ]
+      },
+      {
+        "from": "../outputs/cart-cpp-test/input",
+        "to": "outputs/cart-cpp-test/input",
+        "filter": [
+          "**/*.cpp",
+          "**/*.h"
+        ]
+      },
+      {
+        "from": "../outputs/inventory-cpp-test/input",
+        "to": "outputs/inventory-cpp-test/input",
+        "filter": [
+          "**/*.cpp",
+          "**/*.h"
+        ]
+      },
+      {
+        "from": "config",
+        "to": "config"
+      }
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ]
+    }
+  }
+}

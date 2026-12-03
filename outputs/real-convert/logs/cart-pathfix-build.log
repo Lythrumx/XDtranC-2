@@ -1,0 +1,25 @@
+﻿status: passed
+returncode: 0
+--- stdout ---
+cjpm build success
+
+--- stderr ---
+warning[0m: class 'Console' is deprecated. Use related global functions in the std.env instead.
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\cart-pathfix\target\src\chunk_0001.cj:226:13:
+
+    | 
+
+226 |             Console.stdErr.write("FAIL: ${name}: ${error.message}\n")
+
+    |             ^^^^^^^ deprecated
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff deprecated`
+
+
+
+1 warning generated, 1 warning printed.
+
+

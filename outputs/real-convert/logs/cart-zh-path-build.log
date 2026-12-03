@@ -1,0 +1,10 @@
+﻿status: failed
+returncode: 1
+--- stdout ---
+
+--- stderr ---
+Invalid unicode scalar value.
+
+Error: failed to obtain package import information, please execute 'cjc.exe -p C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\cart\target\src --scan-dependency' to check
+Error: cjpm build failed
+

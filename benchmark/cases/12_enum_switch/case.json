@@ -1,0 +1,15 @@
+{
+  "id": "12_enum_switch",
+  "title": "枚举与 switch",
+  "level": "basic",
+  "features": [
+    "enum",
+    "switch"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "green\n",
+  "argv": []
+}

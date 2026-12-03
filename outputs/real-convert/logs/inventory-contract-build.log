@@ -1,0 +1,105 @@
+﻿status: passed
+returncode: 0
+--- stdout ---
+cjpm build success
+
+--- stderr ---
+warning[0m: unused variable:'ignored'
+
+  ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-contract2\target\src\chunk_0002.cj:47:21:
+
+   | 
+
+47 |                 let ignored = s.get("missing")
+
+   |                     ^^^^^^^ unused variable
+
+   | 
+
+   # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+  ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-contract2\target\src\chunk_0002.cj:66:21:
+
+   | 
+
+66 |                 let ignored = s.ship("missing", 1)
+
+   |                     ^^^^^^^ unused variable
+
+   | 
+
+   # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-contract2\target\src\chunk_0002.cj:122:21:
+
+    | 
+
+122 |                 let ignored = s.ship("a", 1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-contract2\target\src\chunk_0002.cj:157:21:
+
+    | 
+
+157 |                 let ignored = s.low_stock(-1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-contract2\target\src\chunk_0002.cj:212:21:
+
+    | 
+
+212 |                 let ignored = s.ship("a", 0)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+warning[0m: unused variable:'ignored'
+
+   ==> C:\Users\34381\Desktop\digital poster 素材\XDtranC\XDtranC MVP\outputs\real-convert\inventory-contract2\target\src\chunk_0002.cj:221:21:
+
+    | 
+
+221 |                 let ignored = s.ship("a", -1)
+
+    |                     ^^^^^^^ unused variable
+
+    | 
+
+    # note: this warning can be suppressed by setting the compiler option `-Woff unused`
+
+
+
+6 warnings generated, 6 warnings printed.
+
+

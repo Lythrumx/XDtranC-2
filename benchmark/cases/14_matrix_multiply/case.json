@@ -1,0 +1,15 @@
+{
+  "id": "14_matrix_multiply",
+  "title": "矩阵乘法",
+  "level": "intermediate",
+  "features": [
+    "vector",
+    "nested-loop"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "19 22\n43 50\n",
+  "argv": []
+}

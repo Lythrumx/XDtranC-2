@@ -1,0 +1,16 @@
+{
+  "id": "04_map_wordcount",
+  "title": "map 词频统计",
+  "level": "basic",
+  "features": [
+    "stl",
+    "map",
+    "string"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "a:3\nb:2\nc:1\n",
+  "argv": []
+}

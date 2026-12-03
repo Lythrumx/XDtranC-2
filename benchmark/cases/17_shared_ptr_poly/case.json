@@ -1,0 +1,15 @@
+{
+  "id": "17_shared_ptr_poly",
+  "title": "shared_ptr 多态",
+  "level": "intermediate",
+  "features": [
+    "shared_ptr",
+    "polymorphism"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "2 1\n",
+  "argv": []
+}

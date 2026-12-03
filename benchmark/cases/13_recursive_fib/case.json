@@ -1,0 +1,14 @@
+{
+  "id": "13_recursive_fib",
+  "title": "递归斐波那契",
+  "level": "basic",
+  "features": [
+    "recursion"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "6765\n",
+  "argv": []
+}

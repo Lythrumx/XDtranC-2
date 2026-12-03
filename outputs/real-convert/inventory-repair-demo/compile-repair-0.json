@@ -1,0 +1,7 @@
+{
+  "status": "failed",
+  "returncode": 1,
+  "stdout": "",
+  "stderr": "error\u001b[0m: 'println' is not accessible in package 'std.env'\n\n ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:3:8:\n\n  | \n\n3 | import std.env.{println, eprintln}\n\n  |        ^^^^^^^^^^^^^^^^ \n\n  | \n\n\n\nerror\u001b[0m: 'eprintln' is not accessible in package 'std.env'\n\n ==> C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\real-convert\\inventory-repair-demo\\target\\src\\chunk_0002.cj:3:8:\n\n  | \n\n3 | import std.env.{println, eprintln}\n\n  |        ^^^^^^^^^^^^^^^^^^^^^^^^^^ \n\n  | \n\n\n\n2 errors generated, 2 errors printed.\n\nError: failed to compile package `migration`, return code is 1\nError: cjpm build failed\n",
+  "ascii_workdir": true
+}

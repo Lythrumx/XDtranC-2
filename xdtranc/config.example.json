@@ -1,0 +1,1 @@
+﻿{"endpoint":"https://YOUR-APPROVED-PROVIDER/v1/chat/completions","model":"YOUR-MODEL","api_key_env":"XDTRANC_API_KEY","approve_source_upload":false,"approve_commands":false,"max_chunks":100,"max_output_tokens":4096,"repair_rounds":0,"compile_argv":["cjpm","build"],"test_argv":["cjpm","test"]}

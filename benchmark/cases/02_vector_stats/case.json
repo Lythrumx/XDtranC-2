@@ -1,0 +1,16 @@
+{
+  "id": "02_vector_stats",
+  "title": "vector 统计",
+  "level": "basic",
+  "features": [
+    "stl",
+    "vector",
+    "algorithm"
+  ],
+  "sources": [
+    "main.cpp"
+  ],
+  "include_dirs": [],
+  "expected": "6 4 42\n18\n",
+  "argv": []
+}

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>XDtranC 迁移工作台</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">XD</div>
+      <div>
+        <h1>XDtranC 迁移工作台</h1>
+        <p>C++ → 仓颉 · 端到端演示</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill" id="envPill">环境检查中…</span>
+      <span class="pill" id="modePill">演示缓存</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="rail">
+      <div class="rail-title">已验证样例</div>
+      <div id="sampleList" class="samples"></div>
+
+      <div class="rail-title">真实运行</div>
+      <label class="field">
+        <span>源码目录</span>
+        <div class="field-row">
+          <input id="sourceInput" readonly placeholder="选择或使用样例源码">
+          <button id="pickBtn" class="small ghost">选择</button>
+        </div>
+      </label>
+      <label class="field">
+        <span>分析前端</span>
+        <select id="frontendSelect">
+          <option value="clang">Clang（严格）</option>
+          <option value="auto">自动回退</option>
+          <option value="heuristic">Heuristic</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>compile_commands.json</span>
+        <div class="field-row">
+          <input id="compileInput" readonly placeholder="Clang 模式自动生成">
+          <button id="pickCompileBtn" class="small ghost">选择</button>
+        </div>
+      </label>
+      <button id="genCompileBtn" class="small secondary wide">生成 compile_commands.json</button>
+      <div class="button-row">
+        <button id="analyzeBtn" class="secondary">分析</button>
+        <button id="convertBtn" class="primary">转换并编译</button>
+      </div>
+      <div class="hint">Clang 模式会为选中的项目生成临时 compile_commands.json；已有数据库可直接选择。真实转换仍需 Cangjie SDK 与 Provider 密钥。</div>
+
+      <div class="rail-title">当前输出</div>
+      <div class="current" id="currentDir">未加载</div>
+      <div class="button-row">
+        <button id="repairBtn" class="secondary" disabled>修复当前输出</button>
+        <button id="rollbackBtn" class="ghost" disabled>回滚 S0</button>
+      </div>
+      <div class="button-row">
+        <button id="exportBtn" class="secondary" disabled>导出 ZIP</button>
+        <button id="openOutputBtn" class="ghost" disabled>打开目录</button>
+      </div>
+    </aside>
+
+    <section class="content">
+      <div class="cards" id="summaryCards"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>编译与诊断</h2>
+          <span id="compileBadge" class="badge muted">未运行</span>
+        </div>
+        <div id="diagnostics" class="empty">加载样例后显示编译状态与诊断。</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>修复历史</h2>
+          <span id="repairBadge" class="badge muted">—</span>
+        </div>
+        <div id="repairs" class="empty">暂无修复记录。</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>分块与契约</h2>
+          <span id="chunkBadge" class="badge muted">—</span>
+        </div>
+        <div id="chunks" class="empty">暂无分块信息。</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>运行日志</h2>
+          <button id="clearLogBtn" class="small ghost">清空</button>
+        </div>
+        <pre id="log" class="log">等待操作…</pre>
+      </div>
+
+      <details class="panel raw">
+        <summary>原始报告 JSON</summary>
+        <pre id="raw"></pre>
+      </details>
+
+      <div class="panel limits">
+        <h2>已知限制</h2>
+        <ul id="limitations"><li>演示版不宣称正式验收通过。</li></ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="renderer.js"></script>
+</body>
+</html>
