@@ -339,8 +339,20 @@ def main(argv: list[str] | None = None) -> int:
     validation_summary = None
     if args.validation and args.mode == 'convert':
         print('running paired validation ...')
-        validation_summary = run_paired_validation(
-            out_root, work_dir, args.cxx, args.timeout)
+        try:
+            validation_summary = run_paired_validation(
+                out_root, work_dir, args.cxx, args.timeout)
+        except Exception as exc:
+            # A validation failure must not discard the convert results that
+            # were already written above.
+            print('paired validation failed: %s' % exc, file=sys.stderr)
+            validation_summary = {
+                'error': str(exc),
+                'total': 0,
+                'statuses': {},
+                'failure_rate_denominator': 0,
+                'test_failure_rate': None,
+            }
 
     fields = ['id', 'title', 'level', 'features', 'cpp_check', 'cpp_detail',
               'analyze', 'chunks', 'source_lines', 'warnings', 'analysis',
@@ -421,6 +433,8 @@ def main(argv: list[str] | None = None) -> int:
             f"- test_failure_rate: `{'null' if validation_rate is None else validation_rate}`",
             '- report: `validation/validation-report.md`',
         ])
+        if validation_summary.get('error'):
+            lines.append('- error: %s' % validation_summary['error'])
     lines.extend(['', '## Failures', ''])
     if failures:
         for row in failures:
