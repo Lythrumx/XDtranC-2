@@ -1,0 +1,61 @@
+{
+  "generated_at": "2026-12-03T22:11:28",
+  "head": "6d1e64f6de8189f01f459fe1200e85cc0436f31e",
+  "fixture": "benchmark/fixtures/convert-full",
+  "source_report": "outputs/benchmark/validation-fixtures-full-3/validation-report.json",
+  "command": "bash scripts/ci/run-validation.sh --cxx <g++> --timeout 300",
+  "toolchain": {
+    "cxx": "MinGW-w64 g++ 16.2.0",
+    "cangjie": "Cangjie SDK 1.0.6",
+    "python": "3.11.9"
+  },
+  "summary": {
+    "total": 20,
+    "passed": 17,
+    "failed": 3,
+    "missing": 0,
+    "blocked": 0,
+    "denominator": 20,
+    "test_failure_rate": 0.15,
+    "formal_acceptance": false,
+    "by_reason": {
+      "build_failed": 2,
+      "output_mismatch": 1
+    }
+  },
+  "cases": [
+    {"case_id": "01_sum_loop", "status": "passed", "reason": ""},
+    {"case_id": "02_vector_stats", "status": "passed", "reason": ""},
+    {"case_id": "03_string_reverse", "status": "passed", "reason": ""},
+    {"case_id": "04_map_wordcount", "status": "passed", "reason": ""},
+    {"case_id": "05_class_inherit", "status": "passed", "reason": ""},
+    {"case_id": "06_unique_ptr_raii", "status": "passed", "reason": ""},
+    {"case_id": "07_exception_guard", "status": "passed", "reason": ""},
+    {"case_id": "08_template_max", "status": "failed", "reason": "output_mismatch"},
+    {"case_id": "09_sort_lambda", "status": "passed", "reason": ""},
+    {"case_id": "10_file_io", "status": "passed", "reason": ""},
+    {"case_id": "11_struct_compare", "status": "passed", "reason": ""},
+    {"case_id": "12_enum_switch", "status": "passed", "reason": ""},
+    {"case_id": "13_recursive_fib", "status": "passed", "reason": ""},
+    {"case_id": "14_matrix_multiply", "status": "passed", "reason": ""},
+    {"case_id": "15_queue_stack", "status": "passed", "reason": ""},
+    {"case_id": "16_set_unique", "status": "failed", "reason": "build_failed"},
+    {"case_id": "17_shared_ptr_poly", "status": "failed", "reason": "build_failed"},
+    {"case_id": "18_sstream_parse", "status": "passed", "reason": ""},
+    {"case_id": "19_binary_search", "status": "passed", "reason": ""},
+    {"case_id": "20_multi_file", "status": "passed", "reason": ""}
+  ],
+  "metrics": {
+    "p0_5_case_failure_rate": {
+      "value": 0.15,
+      "numerator": 3,
+      "denominator": 20,
+      "definition": "failed / (passed + failed), per case"
+    },
+    "prd_s0_compile_error_line_ratio": {
+      "value": null,
+      "definition": "S0 compile-error lines / total source lines, requires A-line S0 report",
+      "note": "not the same metric as the 0.15 per-case rate"
+    }
+  }
+}
