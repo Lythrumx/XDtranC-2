@@ -25,11 +25,11 @@
 
 | 层 | 位置 | 当前行为 |
 | --- | --- | --- |
-| 入口 | `desktop/main.js` 的 `run-engine` + `desktop/compliance.js` | `source` 必须是 `allowed_source_roots` 下的真实路径；符号链接按 `realpath` 解析；命中 `deny_globs` 拒绝；拒绝时写 `upload_denied` |
+| 入口 | `desktop/main.js` 的 `run-engine` + `desktop/compliance.js` | `source` 必须是 `allowed_source_roots` 下的真实路径；符号链接按 `realpath` 解析；命中 `deny_globs` 拒绝；`convert` 还要求库已授权，`PENDING` 直接拒绝；拒绝时写 `upload_denied` |
 | 库级 | `xdtranc/validation/compliance.py` 的 `check_library()` | `library.id` 必须存在且 `approval_id != PENDING`；否则 `library_not_approved` / `library_approval_pending` |
 | 引擎 | `xdtranc/engine.py` 的 `provider()` | **A 线未实现**，见第 5 节接口请求 |
 
-入口门禁对 `analyze` 也生效（源码可读性），但只有 `convert` 会写 `upload_allowed`。`xdtranc/frontend/examples/demo` 是合成样例，单独列入允许根，保证 `npm run smoke` 不被真实库授权阻塞。
+入口门禁对 `analyze` 也生效（源码可读性），但只有 `convert` 会写 `upload_allowed`，且要求 `approval_id != PENDING`。`xdtranc/frontend/examples/demo` 是合成样例，单独列入允许根并以 `library_id=synthetic` 放行，保证 `npm run smoke` 不被真实库授权阻塞。默认两个真实库都是 `PENDING`，所以真实库 `convert` 会被拒绝；要演示 `upload_allowed`，必须先在 `compliance.json` 填一个有效 `approval_id`。
 
 ## 3. 审计日志
 

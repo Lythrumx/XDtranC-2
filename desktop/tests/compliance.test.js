@@ -8,6 +8,7 @@ const {
   AUDIT_FIELDS,
   loadCompliance,
   checkSource,
+  checkLibrary,
   appendAudit
 } = require('../compliance');
 
@@ -68,6 +69,13 @@ try {
 
   gate = checkSource({ root, source: tiny, compliance: null });
   assert.strictEqual(gate.reason, 'compliance_missing');
+
+  assert.strictEqual(checkLibrary(compliance, 'tinyxml2').reason, 'library_approval_pending');
+  assert.strictEqual(checkLibrary(compliance, 'missing').reason, 'library_not_approved');
+  assert.strictEqual(
+    checkLibrary({ approved_libraries: [{ id: 'x', approval_id: 'APPROVED-1' }] }, 'x').allowed,
+    true
+  );
 
   const record = appendAudit({
     root,

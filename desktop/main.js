@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron')
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
-const { loadCompliance, checkSource, appendAudit } = require('./compliance');
+const { loadCompliance, checkSource, checkLibrary, appendAudit } = require('./compliance');
 
 const ROOT = app.isPackaged ? process.resourcesPath : path.resolve(__dirname, '..');
 const ENGINE = path.join(ROOT, 'xdtranc', 'engine.py');
@@ -367,6 +367,30 @@ ipcMain.handle('run-engine', async (event, request) => {
         console.error('compliance audit write failed:', error.message);
       }
       throw new Error(`${gate.reason}: ${gate.relative || ''}`);
+    }
+    if (mode === 'convert' && gate.libraryId !== 'synthetic') {
+      const library = checkLibrary(compliance, gate.libraryId);
+      if (!library.allowed) {
+        try {
+          appendAudit({
+            root: ROOT,
+            compliance,
+            event: 'upload_denied',
+            fields: {
+              library_id: gate.libraryId,
+              source_root: gate.sourceRoot,
+              chunk_count: 0,
+              provider: providerLabel(),
+              approval_id: gate.approvalId,
+              result: 'denied',
+              reason: library.reason
+            }
+          });
+        } catch (error) {
+          console.error('compliance audit write failed:', error.message);
+        }
+        throw new Error(`${library.reason}: ${gate.libraryId || gate.relative || ''}`);
+      }
     }
     if (mode === 'convert') {
       appendAudit({
