@@ -46,3 +46,14 @@ bash scripts/ci/run-library-s1.sh
 - Windows 上 Node/Python 门禁与验证器单测已通过；本机没有 `bash`，Linux 脚本尚未执行语法检查或真实 `clang++`/`cjpm` 链路，统一记为 `blocked`。
 - `scripts/ci/run-validation.sh` 的 `benchmark/fixtures/convert-full` 在当前 `main` 不存在，实际运行会以 `missing` 退出 2。
 - 责任线：真实 Linux 运行依赖 A6 的 Linux 路径/工具链；B4 负责脚本、差异说明与复现命令。
+
+## 6. Windows 本机 convert-full 四态（2026-12-03）
+
+- 使用 `origin/main` 的 `benchmark/fixtures/convert-full` 20 例，`scripts/ci/run-validation.sh` 经 Git Bash 执行。
+- 结果：**17 passed / 1 failed / 2 blocked**，`test_failure_rate = 1/18 = 0.0556`，`formal_acceptance=false`。
+- `08_template_max`：`output_mismatch`，C++ 输出 `2.5`，仓颉输出 `2.500000`，不修改期望值掩盖。
+- `16_set_unique`：`build_failed`，`ArrayList.append` 不是 Cangjie 1.0.6 的成员。
+- `17_shared_ptr_poly`：`build_failed`，父类 `id()` 未标 `open`，子类 `override` 非法。
+- 首次 180s 超时的运行留下过 `12 passed / 7 blocked`；其中 15–20 的 `cc1plus 0xC0000142` 是进程被终止的假象。用每命令 300s 重跑后稳定为 17/1/2。
+- 为绕开 Cangjie `tools/bin/libwinpthread-1.dll` 与 MinGW 的 DLL 冲突，Windows 下仅对 MinGW 的 C++ 基线加 `-static`；Linux/clang 不受影响。
+- 报告在 `outputs/benchmark/validation-fixtures-full-2/`（本地产物，按 `.gitignore` 不提交）。

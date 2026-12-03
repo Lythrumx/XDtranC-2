@@ -284,6 +284,12 @@ def evaluate(
     cpp_exe = work / 'cpp' / f'{spec.id}.exe'
     cpp_exe.parent.mkdir(parents=True, exist_ok=True)
     compile_cmd = [str(cxx_path), '-std=c++17', '-O2']
+    # Windows MinGW: Cangjie's tools/bin also ships libwinpthread-1.dll.  The
+    # validation env prepends Cangjie for cjpm, which can make the C++ baseline
+    # load the wrong DLL at runtime (0xC0000139).  Static libstdc++/libgcc
+    # avoids that cross-toolchain dependency; non-MinGW compilers are untouched.
+    if os.name == 'nt' and cxx_path.name.lower().startswith(('g++', 'gcc')):
+        compile_cmd.append('-static')
     for include in spec.include_dirs:
         compile_cmd.append(f'-I{(spec.case_dir / include).resolve()}')
     compile_cmd.extend(str(spec.case_dir / source) for source in spec.sources)
