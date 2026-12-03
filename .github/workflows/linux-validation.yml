@@ -1,0 +1,27 @@
+name: linux-validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feat/line-b-v2]
+
+jobs:
+  check-env:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p outputs/ci
+          bash scripts/ci/check-env.sh | tee outputs/ci/check-env.json
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-env-check
+          path: outputs/ci/
