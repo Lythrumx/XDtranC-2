@@ -1,0 +1,341 @@
+{
+  "root": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo",
+  "analysis": "heuristic-not-clang",
+  "source_lines": 58,
+  "files": [
+    {
+      "path": "CMakeLists.txt",
+      "bytes": 291,
+      "sha256": "cb14c074310342f804d4410678745a30a12a2f5c5a695c605ca94955d79fcbb3",
+      "kind": "resource"
+    },
+    {
+      "path": "include/shape.h",
+      "bytes": 754,
+      "sha256": "96da354d2efa27c64699cdba4b736acb655f40a858eee6b8f28f6dd3094b8efd",
+      "kind": "source",
+      "lines": 32,
+      "includes": [
+        "memory",
+        "string",
+        "vector"
+      ],
+      "symbols": [
+        "Shape",
+        "Circle",
+        "Rectangle"
+      ]
+    },
+    {
+      "path": "src/main.cpp",
+      "bytes": 438,
+      "sha256": "3ffdfaa9f7d6e465cecc14843254947ca15f9d4b313ab9dc02d5558bd34ff845",
+      "kind": "source",
+      "lines": 17,
+      "includes": [
+        "shape.h",
+        "iomanip",
+        "iostream"
+      ],
+      "symbols": []
+    },
+    {
+      "path": "src/shape.cpp",
+      "bytes": 212,
+      "sha256": "507d6945ea9ca5d3787f5d41ac445b6d0d76025cce2049327e5f9c20f14d6d80",
+      "kind": "source",
+      "lines": 9,
+      "includes": [
+        "shape.h"
+      ],
+      "symbols": []
+    }
+  ],
+  "chunks": [
+    {
+      "id": 1,
+      "path": "include/shape.h",
+      "start": 6,
+      "end": 32,
+      "text": "\nstruct Shape {\n    virtual ~Shape() = default;\n    virtual double area() const = 0;\n    virtual std::string name() const = 0;\n};\n\nstruct Circle : Shape {\n    double radius;\n\n    explicit Circle(double r) : radius(r) {}\n\n    double area() const override { return 3.141592653589793 * radius * radius; }\n    std::string name() const override { return \"circle\"; }\n};\n\nstruct Rectangle : Shape {\n    double width;\n    double height;\n\n    Rectangle(double w, double h) : width(w), height(h) {}\n\n    double area() const override { return width * height; }\n    std::string name() const override { return \"rectangle\"; }\n};\n\ndouble total_area(const std::vector<std::unique_ptr<Shape>>& shapes);\n",
+      "units": [
+        {
+          "name": "Shape",
+          "kind": "struct",
+          "signature": "struct Shape {",
+          "start": 6,
+          "end": 11
+        },
+        {
+          "name": "Circle",
+          "kind": "struct",
+          "signature": "struct Circle : Shape {",
+          "start": 12,
+          "end": 20
+        },
+        {
+          "name": "Rectangle",
+          "kind": "struct",
+          "signature": "struct Rectangle : Shape {",
+          "start": 21,
+          "end": 30
+        },
+        {
+          "name": "total_area",
+          "kind": "function",
+          "signature": "double total_area(const std::vector<std::unique_ptr<Shape>>& shapes);",
+          "start": 31,
+          "end": 32
+        }
+      ],
+      "contract": {
+        "defines": [
+          {
+            "name": "Shape",
+            "kind": "struct",
+            "signature": "struct Shape {"
+          },
+          {
+            "name": "Circle",
+            "kind": "struct",
+            "signature": "struct Circle : Shape {"
+          },
+          {
+            "name": "Rectangle",
+            "kind": "struct",
+            "signature": "struct Rectangle : Shape {"
+          },
+          {
+            "name": "total_area",
+            "kind": "function",
+            "signature": "double total_area(const std::vector<std::unique_ptr<Shape>>& shapes);"
+          }
+        ],
+        "externals": [
+          {
+            "name": "main",
+            "kind": "function",
+            "chunk": 2,
+            "signature": "int main() {"
+          }
+        ],
+        "entry": false
+      }
+    },
+    {
+      "id": 2,
+      "path": "src/main.cpp",
+      "start": 5,
+      "end": 17,
+      "text": "\nint main() {\n    std::vector<std::unique_ptr<Shape>> shapes;\n    shapes.push_back(std::make_unique<Circle>(1.0));\n    shapes.push_back(std::make_unique<Rectangle>(2.0, 3.0));\n\n    std::cout << std::fixed << std::setprecision(2)\n              << total_area(shapes) << \"\\n\";\n    for (const auto& shape : shapes) {\n        std::cout << shape->name() << \"\\n\";\n    }\n    return 0;\n}\n",
+      "units": [
+        {
+          "name": "main",
+          "kind": "function",
+          "signature": "int main() {",
+          "start": 5,
+          "end": 17
+        }
+      ],
+      "entry": true,
+      "contract": {
+        "defines": [
+          {
+            "name": "main",
+            "kind": "function",
+            "signature": "int main() {"
+          }
+        ],
+        "externals": [
+          {
+            "name": "Shape",
+            "kind": "struct",
+            "chunk": 1,
+            "signature": "struct Shape {"
+          },
+          {
+            "name": "Circle",
+            "kind": "struct",
+            "chunk": 1,
+            "signature": "struct Circle : Shape {"
+          },
+          {
+            "name": "Rectangle",
+            "kind": "struct",
+            "chunk": 1,
+            "signature": "struct Rectangle : Shape {"
+          },
+          {
+            "name": "total_area",
+            "kind": "function",
+            "chunk": 1,
+            "signature": "double total_area(const std::vector<std::unique_ptr<Shape>>& shapes);"
+          }
+        ],
+        "entry": true
+      }
+    },
+    {
+      "id": 3,
+      "path": "src/shape.cpp",
+      "start": 2,
+      "end": 9,
+      "text": "\ndouble total_area(const std::vector<std::unique_ptr<Shape>>& shapes) {\n    double total = 0.0;\n    for (const auto& shape : shapes) {\n        total += shape->area();\n    }\n    return total;\n}\n",
+      "units": [
+        {
+          "name": "total_area",
+          "kind": "function",
+          "signature": "double total_area(const std::vector<std::unique_ptr<Shape>>& shapes) {",
+          "start": 2,
+          "end": 9
+        }
+      ],
+      "contract": {
+        "defines": [
+          {
+            "name": "total_area",
+            "kind": "function",
+            "signature": "double total_area(const std::vector<std::unique_ptr<Shape>>& shapes) {"
+          }
+        ],
+        "externals": [
+          {
+            "name": "Shape",
+            "kind": "struct",
+            "chunk": 1,
+            "signature": "struct Shape {"
+          },
+          {
+            "name": "Circle",
+            "kind": "struct",
+            "chunk": 1,
+            "signature": "struct Circle : Shape {"
+          },
+          {
+            "name": "Rectangle",
+            "kind": "struct",
+            "chunk": 1,
+            "signature": "struct Rectangle : Shape {"
+          },
+          {
+            "name": "main",
+            "kind": "function",
+            "chunk": 2,
+            "signature": "int main() {"
+          }
+        ],
+        "entry": false
+      }
+    }
+  ],
+  "warnings": [],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按顶层声明边界切分并生成符号契约；单条声明超过预算时不拆分并标记",
+    "非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收"
+  ],
+  "frontend": {
+    "name": "clang",
+    "version": "clang version 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "clang": "C:\\Program Files\\LLVM\\bin\\clang++.exe",
+    "fallback": false,
+    "reason": null,
+    "backend": "libclang"
+  },
+  "project_model": "project-model.json",
+  "project_stats": {
+    "translation_units": 2,
+    "files": 3,
+    "symbols": 14,
+    "types": 3,
+    "dependencies": 9,
+    "unresolved_edges": 37,
+    "duration_seconds": 0.83
+  },
+  "global_symbols": [
+    {
+      "name": "Circle::Circle",
+      "kind": "constructor",
+      "signature": "void (double)",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Circle::area",
+      "kind": "method",
+      "signature": "double () const",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Circle::name",
+      "kind": "method",
+      "signature": "std::string () const",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Rectangle::Rectangle",
+      "kind": "constructor",
+      "signature": "void (double, double)",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Rectangle::area",
+      "kind": "method",
+      "signature": "double () const",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Rectangle::name",
+      "kind": "method",
+      "signature": "std::string () const",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Shape::area",
+      "kind": "method",
+      "signature": "double () const",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Shape::name",
+      "kind": "method",
+      "signature": "std::string () const",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Shape::~Shape",
+      "kind": "destructor",
+      "signature": "void () noexcept",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "main",
+      "kind": "function",
+      "signature": "int ()",
+      "file": "src/main.cpp"
+    },
+    {
+      "name": "total_area",
+      "kind": "function",
+      "signature": "double (const std::vector<std::unique_ptr<Shape>> &)",
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Circle",
+      "kind": "struct",
+      "signature": null,
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Rectangle",
+      "kind": "struct",
+      "signature": null,
+      "file": "include/shape.h"
+    },
+    {
+      "name": "Shape",
+      "kind": "struct",
+      "signature": null,
+      "file": "include/shape.h"
+    }
+  ]
+}

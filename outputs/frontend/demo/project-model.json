@@ -1,0 +1,513 @@
+{
+  "schema": "xdtranc.project-model/1",
+  "generated_at": "2026-12-03T10:39:05.853321+00:00",
+  "root": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo",
+  "frontend": {
+    "name": "clang",
+    "version": "clang version 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "clang": "C:\\Program Files\\LLVM\\bin\\clang++.exe",
+    "fallback": false,
+    "reason": null,
+    "backend": "libclang"
+  },
+  "compile_commands": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\.deepworks\\tmp\\frontend-demo-build\\compile_commands.json",
+  "translation_units": [
+    {
+      "file": "src/main.cpp",
+      "status": "ok",
+      "returncode": 0,
+      "diagnostics": "",
+      "symbols_added": 14
+    },
+    {
+      "file": "src/shape.cpp",
+      "status": "ok",
+      "returncode": 0,
+      "diagnostics": "",
+      "symbols_added": 0
+    }
+  ],
+  "files": [
+    {
+      "path": "include/shape.h",
+      "kind": "header",
+      "includes": [],
+      "lines": 33,
+      "bytes": 754
+    },
+    {
+      "path": "src/main.cpp",
+      "kind": "source",
+      "includes": [
+        "include/shape.h"
+      ],
+      "lines": 18,
+      "bytes": 438
+    },
+    {
+      "path": "src/shape.cpp",
+      "kind": "source",
+      "includes": [
+        "include/shape.h"
+      ],
+      "lines": 10,
+      "bytes": 212
+    }
+  ],
+  "symbols": [
+    {
+      "id": "function:Circle::Circle#void (double)",
+      "kind": "constructor",
+      "kind_group": "function",
+      "name": "Circle",
+      "qualified_name": "Circle::Circle",
+      "file": "include/shape.h",
+      "line": 16,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 16
+        }
+      ],
+      "type": "void (double)",
+      "signature": "void (double)",
+      "params": [
+        {
+          "name": "r",
+          "type": "double"
+        }
+      ],
+      "storage_class": null,
+      "virtual": false,
+      "access": "public"
+    },
+    {
+      "id": "function:Circle::area#double () const",
+      "kind": "method",
+      "kind_group": "function",
+      "name": "area",
+      "qualified_name": "Circle::area",
+      "file": "include/shape.h",
+      "line": 18,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 18
+        }
+      ],
+      "type": "double () const",
+      "signature": "double () const",
+      "params": [],
+      "storage_class": null,
+      "virtual": false,
+      "access": "public"
+    },
+    {
+      "id": "function:Circle::name#std::string () const",
+      "kind": "method",
+      "kind_group": "function",
+      "name": "name",
+      "qualified_name": "Circle::name",
+      "file": "include/shape.h",
+      "line": 19,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 19
+        }
+      ],
+      "type": "std::string () const",
+      "signature": "std::string () const",
+      "params": [],
+      "storage_class": null,
+      "virtual": false,
+      "access": "public"
+    },
+    {
+      "id": "function:Rectangle::Rectangle#void (double, double)",
+      "kind": "constructor",
+      "kind_group": "function",
+      "name": "Rectangle",
+      "qualified_name": "Rectangle::Rectangle",
+      "file": "include/shape.h",
+      "line": 26,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 26
+        }
+      ],
+      "type": "void (double, double)",
+      "signature": "void (double, double)",
+      "params": [
+        {
+          "name": "w",
+          "type": "double"
+        },
+        {
+          "name": "h",
+          "type": "double"
+        }
+      ],
+      "storage_class": null,
+      "virtual": false,
+      "access": "public"
+    },
+    {
+      "id": "function:Rectangle::area#double () const",
+      "kind": "method",
+      "kind_group": "function",
+      "name": "area",
+      "qualified_name": "Rectangle::area",
+      "file": "include/shape.h",
+      "line": 28,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 28
+        }
+      ],
+      "type": "double () const",
+      "signature": "double () const",
+      "params": [],
+      "storage_class": null,
+      "virtual": false,
+      "access": "public"
+    },
+    {
+      "id": "function:Rectangle::name#std::string () const",
+      "kind": "method",
+      "kind_group": "function",
+      "name": "name",
+      "qualified_name": "Rectangle::name",
+      "file": "include/shape.h",
+      "line": 29,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 29
+        }
+      ],
+      "type": "std::string () const",
+      "signature": "std::string () const",
+      "params": [],
+      "storage_class": null,
+      "virtual": false,
+      "access": "public"
+    },
+    {
+      "id": "function:Shape::area#double () const",
+      "kind": "method",
+      "kind_group": "function",
+      "name": "area",
+      "qualified_name": "Shape::area",
+      "file": "include/shape.h",
+      "line": 9,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 9
+        }
+      ],
+      "type": "double () const",
+      "signature": "double () const",
+      "params": [],
+      "storage_class": null,
+      "virtual": false,
+      "access": "public"
+    },
+    {
+      "id": "function:Shape::name#std::string () const",
+      "kind": "method",
+      "kind_group": "function",
+      "name": "name",
+      "qualified_name": "Shape::name",
+      "file": "include/shape.h",
+      "line": 10,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 10
+        }
+      ],
+      "type": "std::string () const",
+      "signature": "std::string () const",
+      "params": [],
+      "storage_class": null,
+      "virtual": false,
+      "access": "public"
+    },
+    {
+      "id": "function:Shape::~Shape#void () noexcept",
+      "kind": "destructor",
+      "kind_group": "function",
+      "name": "~Shape",
+      "qualified_name": "Shape::~Shape",
+      "file": "include/shape.h",
+      "line": 8,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 8
+        }
+      ],
+      "type": "void () noexcept",
+      "signature": "void () noexcept",
+      "params": [],
+      "storage_class": null,
+      "virtual": false,
+      "access": "public"
+    },
+    {
+      "id": "function:main#int ()",
+      "kind": "function",
+      "kind_group": "function",
+      "name": "main",
+      "qualified_name": "main",
+      "file": "src/main.cpp",
+      "line": 6,
+      "declarations": [
+        {
+          "file": "src/main.cpp",
+          "line": 6
+        }
+      ],
+      "type": "int ()",
+      "signature": "int ()",
+      "params": [],
+      "storage_class": null,
+      "virtual": false,
+      "access": null
+    },
+    {
+      "id": "function:total_area#double (const std::vector<std::unique_ptr<Shape>> &)",
+      "kind": "function",
+      "kind_group": "function",
+      "name": "total_area",
+      "qualified_name": "total_area",
+      "file": "include/shape.h",
+      "line": 32,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 32
+        },
+        {
+          "file": "src/shape.cpp",
+          "line": 3
+        }
+      ],
+      "type": "double (const std::vector<std::unique_ptr<Shape>> &)",
+      "signature": "double (const std::vector<std::unique_ptr<Shape>> &)",
+      "params": [
+        {
+          "name": "shapes",
+          "type": "const std::vector<std::unique_ptr<Shape>> &"
+        }
+      ],
+      "storage_class": null,
+      "virtual": false,
+      "access": null
+    },
+    {
+      "id": "record:Circle",
+      "kind": "struct",
+      "kind_group": "record",
+      "name": "Circle",
+      "qualified_name": "Circle",
+      "file": "include/shape.h",
+      "line": 13,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 13
+        }
+      ],
+      "bases": [
+        {
+          "type": "Shape",
+          "access": "public"
+        }
+      ],
+      "fields": [
+        {
+          "name": "radius",
+          "type": "double",
+          "access": "public"
+        }
+      ],
+      "complete": true
+    },
+    {
+      "id": "record:Rectangle",
+      "kind": "struct",
+      "kind_group": "record",
+      "name": "Rectangle",
+      "qualified_name": "Rectangle",
+      "file": "include/shape.h",
+      "line": 22,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 22
+        }
+      ],
+      "bases": [
+        {
+          "type": "Shape",
+          "access": "public"
+        }
+      ],
+      "fields": [
+        {
+          "name": "width",
+          "type": "double",
+          "access": "public"
+        },
+        {
+          "name": "height",
+          "type": "double",
+          "access": "public"
+        }
+      ],
+      "complete": true
+    },
+    {
+      "id": "record:Shape",
+      "kind": "struct",
+      "kind_group": "record",
+      "name": "Shape",
+      "qualified_name": "Shape",
+      "file": "include/shape.h",
+      "line": 7,
+      "declarations": [
+        {
+          "file": "include/shape.h",
+          "line": 7
+        }
+      ],
+      "bases": [],
+      "fields": [],
+      "complete": true
+    }
+  ],
+  "types": [
+    {
+      "name": "Circle",
+      "kind": "struct",
+      "bases": [
+        {
+          "type": "Shape",
+          "access": "public"
+        }
+      ],
+      "fields": [
+        {
+          "name": "radius",
+          "type": "double",
+          "access": "public"
+        }
+      ]
+    },
+    {
+      "name": "Rectangle",
+      "kind": "struct",
+      "bases": [
+        {
+          "type": "Shape",
+          "access": "public"
+        }
+      ],
+      "fields": [
+        {
+          "name": "width",
+          "type": "double",
+          "access": "public"
+        },
+        {
+          "name": "height",
+          "type": "double",
+          "access": "public"
+        }
+      ]
+    },
+    {
+      "name": "Shape",
+      "kind": "struct",
+      "bases": [],
+      "fields": []
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "function:main#int ()",
+      "to": "function:Shape::name#std::string () const",
+      "kind": "call",
+      "confidence": "libclang"
+    },
+    {
+      "from": "function:main#int ()",
+      "to": "function:total_area#double (const std::vector<std::unique_ptr<Shape>> &)",
+      "kind": "call",
+      "confidence": "libclang"
+    },
+    {
+      "from": "function:total_area#double (const std::vector<std::unique_ptr<Shape>> &)",
+      "to": "function:Shape::area#double () const",
+      "kind": "call",
+      "confidence": "libclang"
+    },
+    {
+      "from": "function:total_area#double (const std::vector<std::unique_ptr<Shape>> &)",
+      "to": "record:Shape",
+      "kind": "param_type",
+      "confidence": "libclang"
+    },
+    {
+      "from": "function:total_area#double (const std::vector<std::unique_ptr<Shape>> &)",
+      "to": "record:Shape",
+      "kind": "return_type",
+      "confidence": "libclang"
+    },
+    {
+      "from": "record:Circle",
+      "to": "record:Shape",
+      "kind": "inherit",
+      "confidence": "libclang"
+    },
+    {
+      "from": "record:Rectangle",
+      "to": "record:Shape",
+      "kind": "inherit",
+      "confidence": "libclang"
+    },
+    {
+      "from": "src/main.cpp",
+      "to": "include/shape.h",
+      "kind": "include",
+      "confidence": "libclang"
+    },
+    {
+      "from": "src/shape.cpp",
+      "to": "include/shape.h",
+      "kind": "include",
+      "confidence": "libclang"
+    }
+  ],
+  "diagnostics": [],
+  "limitations": [
+    "Clang AST 仅覆盖 compile_commands.json 中列出的翻译单元；未列出的文件不会进入模型。",
+    "调用边和类型边按名称解析；重载、同名类型和模板实例可能存在歧义，置信度为 name。",
+    "宏展开后的语义由 Clang 处理，但模板实例化与隐式生成代码未完全展开到模型中。",
+    "libclang 后端按语义父节点构建限定名；宏生成声明与模板实例的覆盖范围受 libclang 游标限制。"
+  ],
+  "stats": {
+    "translation_units": 2,
+    "files": 3,
+    "symbols": 14,
+    "types": 3,
+    "dependencies": 9,
+    "unresolved_edges": 37,
+    "duration_seconds": 0.89
+  }
+}

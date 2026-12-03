@@ -89,7 +89,7 @@ async function generateCompileDatabase(source, runName) {
   fs.mkdirSync(COMPILE_DBS, { recursive: true });
   const output = path.join(COMPILE_DBS, `${safeRunName(runName)}.json`);
   const result = await runPython([
-    '-m', 'xdtranc.frontend.compile_db', source, '--output', output
+    '-m', 'xdtranc.frontend.compile_db', source, '--output', output, '--reuse-existing'
   ]);
   if (result.code !== 0) {
     throw new Error((result.stderr || result.stdout || `compile_commands generation failed (${result.code})`).trim());

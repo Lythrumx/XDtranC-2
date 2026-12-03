@@ -37,6 +37,32 @@ def _is_excluded(path: Path, root: Path) -> bool:
     return False
 
 
+def find_existing(root: Path) -> Path | None:
+    """Find a build-system generated database before falling back to scanning."""
+    root = Path(root).resolve()
+    candidates = [
+        root / 'compile_commands.json',
+        root / 'build' / 'compile_commands.json',
+        root / 'out' / 'compile_commands.json',
+        root / 'cmake-build-debug' / 'compile_commands.json',
+        root / 'cmake-build-release' / 'compile_commands.json',
+    ]
+    try:
+        for child in root.iterdir():
+            if child.is_dir() and (
+                child.name.startswith('cmake-build-')
+                or child.name.startswith('build-')
+                or child.name.startswith('out-')
+            ):
+                candidates.append(child / 'compile_commands.json')
+    except OSError:
+        pass
+    for path in candidates:
+        if path.is_file():
+            return path.resolve()
+    return None
+
+
 def discover_sources(root: Path) -> list[Path]:
     sources: list[Path] = []
     for path in root.rglob('*'):
@@ -127,6 +153,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description='Generate compile_commands.json for a small C++ project')
     parser.add_argument('root')
     parser.add_argument('--output', default=None, help='database path; defaults to <root>/compile_commands.json')
+    parser.add_argument('--reuse-existing', action='store_true', help='use a database already present in the project')
     parser.add_argument('--clang', default=None)
     parser.add_argument('--include', action='append', default=[], help='extra include directory (repeatable)')
     parser.add_argument('--define', action='append', default=[], help='extra preprocessor definition (repeatable)')
@@ -134,6 +161,18 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        existing = find_existing(Path(args.root)) if args.reuse_existing else None
+        if existing:
+            print(json.dumps({
+                'ok': True,
+                'path': str(existing),
+                'existing': True,
+                'sources': None,
+                'compiler': None,
+                'include_dirs': [],
+            }, ensure_ascii=False, indent=2))
+            return 0
+
         result = build_entries(
             args.root,
             clang=args.clang,
@@ -149,6 +188,7 @@ def main() -> int:
     print(json.dumps({
         'ok': True,
         'path': str(path),
+        'existing': False,
         'sources': result['sources'],
         'compiler': result['compiler'],
         'include_dirs': result['include_dirs'],

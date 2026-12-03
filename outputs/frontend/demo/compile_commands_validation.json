@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "entries": 2,
+  "results": [
+    {
+      "file": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo\\src\\main.cpp",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "clang++: warning: argument unused during compilation: '-c' [-Wunused-command-line-argument]\n"
+    },
+    {
+      "file": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo\\src\\shape.cpp",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "clang++: warning: argument unused during compilation: '-c' [-Wunused-command-line-argument]\n"
+    }
+  ]
+}

@@ -373,8 +373,10 @@ async function generateCompileDatabase() {
     });
     state.compileCommands = result.path;
     $('#compileInput').value = result.path;
-    log(`编译器：${result.compiler}\n源码：${result.sources}\n输出：${result.path}\n`);
-    toast(`已生成 ${result.sources} 个翻译单元`, 'good');
+    log(`数据库：${result.existing ? '复用项目已有 compile_commands.json' : '自动生成'}\n`);
+    if (result.compiler) log(`编译器：${result.compiler}\n源码：${result.sources}\n`);
+    log(`输出：${result.path}\n`);
+    toast(result.existing ? '已复用项目数据库' : `已生成 ${result.sources} 个翻译单元`, 'good');
   } catch (error) {
     toast(String(error.message || error), 'bad');
     log(String(error));

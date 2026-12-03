@@ -50,12 +50,15 @@ npm.cmd run smoke:convert  # 真实 demo：Clang 分析、转换、cjpm build/ru
 
 当前生成器是**小型项目兜底方案**：
 
-- 扫描 `.cpp/.cc/.cxx/.c++` 源文件
+- 优先复用项目已有的 `compile_commands.json`、`build/compile_commands.json` 或 `cmake-build-*/compile_commands.json`
+- 没有现成数据库时，扫描 `.cpp/.cc/.cxx/.c++` 源文件
 - 把根目录和所有头文件目录加入 include path
 - 默认 `clang++ -std=c++17`
 - 输出到 `outputs/desktop-runs/_compile_commands/`
 
 有 CMake/MSBuild 生成数据库、特殊宏、生成头文件或自定义编译参数的项目，请直接选择真实的 `compile_commands.json`。
+
+demo 的稳定数据库在 `outputs/frontend/demo/compile_commands.json`，两个翻译单元均通过 `clang++ -fsyntax-only`。
 
 ### 前置条件
 

@@ -21,6 +21,7 @@ yarn-error.log*
 # ---- 运行产物（仅保留演示缓存）----
 outputs/*
 !outputs/real-convert/
+!outputs/frontend/
 
 # ---- 本地配置与密钥 ----
 .env

@@ -1,0 +1,26 @@
+[
+  {
+    "directory": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo",
+    "file": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo\\src\\main.cpp",
+    "arguments": [
+      "C:\\Program Files\\LLVM\\bin\\clang++.exe",
+      "-std=c++17",
+      "-IC:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo",
+      "-IC:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo\\include",
+      "-c",
+      "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo\\src\\main.cpp"
+    ]
+  },
+  {
+    "directory": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo",
+    "file": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo\\src\\shape.cpp",
+    "arguments": [
+      "C:\\Program Files\\LLVM\\bin\\clang++.exe",
+      "-std=c++17",
+      "-IC:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo",
+      "-IC:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo\\include",
+      "-c",
+      "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\xdtranc\\frontend\\examples\\demo\\src\\shape.cpp"
+    ]
+  }
+]

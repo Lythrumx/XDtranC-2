@@ -15,7 +15,7 @@ from unittest import mock
 
 from xdtranc.frontend import FrontendError, analyze_project, find_clang
 from xdtranc.frontend.clang_frontend import _split_command
-from xdtranc.frontend.compile_db import build_entries, write_database
+from xdtranc.frontend.compile_db import build_entries, find_existing, write_database
 
 
 class FrontendTests(unittest.TestCase):
@@ -67,6 +67,16 @@ class FrontendTests(unittest.TestCase):
             self.assertEqual(model['frontend'].get('backend'), 'json-ast')
             self.assertTrue(any(symbol['qualified_name'] == 'main' for symbol in model['symbols']))
             self.assertTrue(any(edge['kind'] == 'call' for edge in model['dependencies']))
+
+    def test_find_existing_compile_database(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            build = root / 'build'
+            build.mkdir()
+            database = build / 'compile_commands.json'
+            database.write_text('[]\n', encoding='utf-8')
+            self.assertEqual(find_existing(root), database.resolve())
+            self.assertIsNone(find_existing(root / 'missing'))
 
     @unittest.skipUnless(find_clang(), 'clang is not installed')
     def test_generate_compile_database(self):

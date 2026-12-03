@@ -59,7 +59,20 @@ python -m xdtranc.frontend.compile_db <项目> `
   --define FEATURE_X=1
 ```
 
+桌面端会传 `--reuse-existing`：如果项目里已有 `compile_commands.json`、`build/compile_commands.json` 或
+`cmake-build-*/compile_commands.json`，会直接复用，不会用扫描结果覆盖它。
+
 有 CMake/MSBuild 数据库、生成头文件或特殊编译参数时，优先使用真实数据库。
+
+### demo 的稳定数据库
+
+仓库已生成并验证：
+
+- `outputs/frontend/demo/compile_commands.json`
+- `outputs/frontend/demo/compile_commands_validation.json`
+- `outputs/frontend/demo/compile_commands_validation.md`
+
+两个翻译单元均通过 `clang++ -fsyntax-only`。
 
 ## 桌面端
 
