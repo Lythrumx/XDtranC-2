@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "allowed_source_roots": [
+    "xdtranc/frontend/examples/demo",
+    "real-projects/tinyxml2"
+  ],
+  "approved_libraries": [
+    {
+      "id": "tinyxml2",
+      "path": "real-projects/tinyxml2",
+      "approval_id": "PENDING",
+      "approved_by": "",
+      "approved_at": "",
+      "sensitivity": "public",
+      "provider_policy": "approved-endpoint-only"
+    },
+    {
+      "id": "caravan",
+      "path": "real-projects/caravan",
+      "approval_id": "PENDING",
+      "approved_by": "",
+      "approved_at": "",
+      "sensitivity": "unknown",
+      "provider_policy": "approved-endpoint-only"
+    }
+  ],
+  "deny_globs": [
+    "**/.env",
+    "**/*.pem",
+    "**/*.key",
+    "**/id_rsa*"
+  ],
+  "redaction": {
+    "enabled": true,
+    "hash_symbols": false,
+    "strip_source_snippets": true
+  },
+  "audit_log": "outputs/audit/source-upload.jsonl"
+}
