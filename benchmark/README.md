@@ -27,6 +27,14 @@ python benchmark/run.py --case 05_class_inherit --case 20_multi_file
 # 真实转换（需要 Provider 配置，会调用模型）
 python benchmark/run.py --mode convert --config <你的引擎配置.json> `
   --out outputs/benchmark/convert-v0
+
+# 转换后执行 C++/仓颉配对验证
+python benchmark/run.py --mode convert --config <你的引擎配置.json> --validation
+
+# 只跑配对验证，消费已有产物（不调用模型）
+python -m xdtranc.validation --cases benchmark/cases `
+  --run outputs/benchmark/convert-full `
+  --out outputs/benchmark/validation-full
 ```
 
 C++ 自检会编译每个样本、运行并比对 `case.json` 的 `expected`，确保样本本身有效。
@@ -39,20 +47,32 @@ convert 模式的 S1 判定：
 
 `benchmark/config.convert.json` 使用 `repair_rounds: 0`，测的是首轮转换，不含自动修复。
 
+`--validation` 会额外执行配对验证：C++ 基线程序与生成的仓颉程序使用同一输入，
+剥离 ANSI 和 `cjpm run finished` 尾部后比较 stdout 与退出码。
+四态、失败率口径和手工复算方式见 `docs/acceptance-metrics.md`。
+不加 `--validation` 时，原有输出字段和行为不变。
+
 如果 shell 的 PATH 没有 Cangjie SDK，runner 会自动尝试 `D:\Cangjie\1.0.6\cangjie`，并把 `bin`、`tools/bin` 和 runtime lib 目录加入子进程 PATH；也可以通过 `CANGJIE_HOME` 指定其他安装位置。
 
 ## 产物
 
 - `summary.md`：汇总、逐例表格、失败详情
 - `results.csv` / `results.json`：机器可读结果
+- `validation-report.json` / `validation-report.md`：`--validation` 的配对验证报告
 - `_work/`：每个 case 的 `plan.json`、`report.json` 和临时可执行文件（不作为交付物展示）
 
 ## 当前基线
 
-| 运行 | 样本 | C++ 自检 | S0 编译 | S1 输出 |
-| --- | --- | --- | --- | --- |
-| `baseline` | 20 | 20/20 | - | - |
-| `convert-smoke` | 3 | 3/3 | 3/3 | 3/3 |
+| 运行 | 样本 | C++ 自检 | S0 编译 | S1 输出 | 配对验证 |
+| --- | --- | --- | --- | --- | --- |
+| `baseline` | 20 | 20/20 | - | - | - |
+| `convert-smoke` | 3 | 3/3 | 3/3 | 3/3 | 3/3 |
+| `convert-full`（旧产物） | 20 | 20/20 | 18/20 | 17/20 | 17 passed / 1 failed / 2 blocked |
+| `convert-full-joint`（引擎更新后） | 20 | 20/20 | 20/20 | 20/20 | 20/20 |
+
+`benchmark/fixtures/convert-full/_work/cases/` 是旧 `convert-full` 产物的冻结副本，
+只含 `target/src`、`cjpm.toml` 和 `report.json`，用于在没有模型端点时离线复算
+17/1/2 的回归结果。`benchmark/fixtures/convert-smoke/` 保留 3 例 smoke 夹具。
 
 `convert-smoke` 覆盖：
 

@@ -1,0 +1,52 @@
+{
+  "mode": "convert",
+  "status": "needs_review",
+  "source_lines": 13,
+  "chunk_count": 1,
+  "compile": {
+    "status": "passed",
+    "returncode": 0,
+    "stdout": "cjpm build success\n",
+    "stderr": "",
+    "ascii_workdir": true
+  },
+  "tests": {
+    "status": "passed",
+    "returncode": 0,
+    "stdout": "6 4 42\n18\n\ncjpm run finished\n",
+    "stderr": "",
+    "ascii_workdir": true
+  },
+  "compile_error_line_ratio": 0.0,
+  "test_failure_rate": null,
+  "formal_acceptance": false,
+  "unsupported": [],
+  "snapshots": [
+    "S0",
+    "S1"
+  ],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按顶层声明边界切分并生成符号契约；单条声明超过预算时不拆分并标记",
+    "非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收",
+    "CJPM 配置为模板，需按实际 SDK 校验；多片段组合及测试迁移仍可能需要人工处理",
+    "检测到非 ASCII 构建路径，已在 ASCII 临时目录执行；日志路径已回写，target 目录不保留构建产物",
+    "命令退出码不是逐用例失败率；未冻结配对测试，不计算正式验收指标"
+  ],
+  "frontend": {
+    "name": "heuristic",
+    "version": null,
+    "clang": null,
+    "fallback": true,
+    "reason": "compile_commands.json not found"
+  },
+  "project_model": "project-model.json",
+  "diagnostics": {
+    "errors": 0,
+    "warnings": 0,
+    "by_category": {}
+  },
+  "repairs": [],
+  "remaining_diagnostics": [],
+  "target_lines": 21
+}

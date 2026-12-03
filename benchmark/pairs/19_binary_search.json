@@ -1,0 +1,7 @@
+{
+  "id": "19_binary_search",
+  "stdin": "",
+  "argv": [],
+  "timeout_seconds": 120,
+  "notes": "配对定义：空 stdin，argv 与 case.json 一致，期望 stdout 取自 case.json，超时 120 秒。"
+}

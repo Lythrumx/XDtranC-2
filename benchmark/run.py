@@ -29,6 +29,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CASES_DIR = ROOT / 'benchmark' / 'cases'
 ENGINE = ROOT / 'xdtranc' / 'engine.py'
+if str(ROOT) not in sys.path:
+    # ``python benchmark/run.py`` puts ``benchmark/`` on sys.path, not the repo root.
+    sys.path.insert(0, str(ROOT))
 
 
 def find_cxx(explicit: str | None = None) -> Path | None:
@@ -216,6 +219,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--no-check-cpp', action='store_true')
     parser.add_argument('--case', action='append', default=None, help='only these case ids')
     parser.add_argument('--timeout', type=int, default=120)
+    parser.add_argument('--validation', action='store_true',
+                        help='after the run, execute the C++/Cangjie pairing validator')
     args = parser.parse_args(argv)
 
     if args.mode == 'convert' and not args.config:
@@ -378,6 +383,20 @@ def main(argv: list[str] | None = None) -> int:
         ])
     (out_root / 'summary.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
+    validation_summary = None
+    if args.validation:
+        from xdtranc.validation.pipeline import validate
+        payload = validate(
+            CASES_DIR,
+            out_root,
+            out_root,
+            cxx=str(cxx) if cxx else None,
+            timeout=args.timeout,
+            only=args.case,
+        )
+        validation_summary = payload['summary']
+        print(f"[validation] {out_root / 'validation-report.json'}", file=sys.stderr)
+
     print(json.dumps({
         'out': str(out_root),
         'cases': total,
@@ -386,6 +405,7 @@ def main(argv: list[str] | None = None) -> int:
         'compile_pass': compile_pass,
         's1_pass': s1_pass,
         'failures': len(failures),
+        **({'validation': validation_summary} if validation_summary else {}),
     }, ensure_ascii=False, indent=2))
     return 0 if not failures else 1
 
