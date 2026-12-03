@@ -68,6 +68,12 @@ int free_fn() { return 1; }
   self.assertEqual(chunks[1]['units'][0]['qualified'],'demo.Big.add')
   self.assertEqual(chunks[2]['units'][0]['qualified'],'demo.free_fn')
 
+ def test_using_namespace_is_not_a_chunk(self):
+  text='using namespace tinyxml2;\nint f() { return 1; }\n'
+  chunks=[];w=[];_add_chunks('x.cpp',text,1000,chunks,w)
+  self.assertEqual(len(chunks),1)
+  self.assertNotIn('using namespace',chunks[0]['text'])
+
  def test_c_runtime_boundaries(self):
   text='void f(){ va_list ap; vsnprintf(buf, n, fmt, ap); FILE* fp = fopen("x", "r"); }'
   found=detect_c_runtime(text)

@@ -91,4 +91,4 @@ python -m unittest discover -s tests -v
 Pop-Location
 ```
 
-基线：TinyXML2 的 `analyze-split-v2` 已将 7 个巨型分片展开为 32 个带 `scope` / `container` / `fragment` 的片段，并识别出 27 个 C 运行时边界符号。
+基线：TinyXML2 的 `analyze-split-v3` 已将 7 个巨型分片展开为 32 个带 `scope` / `container` / `fragment` 的片段，并识别出 27 个 C 运行时边界符号。

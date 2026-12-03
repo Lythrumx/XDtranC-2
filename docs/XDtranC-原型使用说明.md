@@ -91,3 +91,5 @@ npm.cmd --prefix desktop run smoke:convert
 - 尚未验证 Linux。
 - 尚未接入五个正式验收库、逐用例失败率和合规审计。
 - 命令成功不等于功能一致，当前不计算正式验收指标。
+- 大类会拆成 `class` 骨架 + `extend` 成员片段；Cangjie `extend` 不能使用 `override`，也不能访问 `private` 字段。
+- `va_list`、`snprintf`、`FILE*` 等 C 运行时边界只做分类和 `unsupported` 标记，尚未自动生成可链接的 FFI 存根。详见 `docs/分片与FFI边界策略.md`。

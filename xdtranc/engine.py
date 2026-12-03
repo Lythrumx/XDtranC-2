@@ -183,7 +183,7 @@ def _parse_units(lines, base_line, scope, budget, warnings, units):
         if start_index is None:
             if not stripped:
                 index += 1; continue
-            if stripped.startswith('#'):
+            if stripped.startswith('#') or re.match(r'using\s+namespace\s+', stripped):
                 index += 1; continue
             start_index = index
         for char in code:
@@ -686,9 +686,12 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                      '其它片段已定义、禁止重复声明：' + json.dumps(contract.get('externals', []), ensure_ascii=False) + '\n'
                      + ('本片段包含 main，必须完整实现 main 与全部测试。' if contract.get('entry') else '本片段不包含 main，禁止生成 main。') + '\n'
                      '跨片段调用必须按签名引用，不要重新声明。\n'
+                     'C++ using namespace / namespace 不是仓颉 package import；禁止生成 import tinyxml2.* 之类的命名空间导入，所有片段同属 package migration。\n'
                      + '\n'.join(placement) + '\n'
                      + ffi_rule +
-                     '仓颉语法约束：异常使用 error.message（Exception 没有 getMessage）；直接使用全局 println/eprintln，不要从 std.env 导入。')
+                     '仓颉语法约束：异常使用 error.message（Exception 没有 getMessage）；直接使用全局 println/eprintln，不要从 std.env 导入。'
+                     '标识符必须避开仓颉关键字（例如 quote、var、let、type、match、case、open、override、foreign、unsafe），'
+                     '冲突时使用 quoteChar 等后缀；abstract class 中的抽象方法只写签名，不要添加 abstract 修饰。')
             prompt = ('将 C++ 片段迁移为仓颉，包名 migration。保持语义，不使用占位实现。只返回 JSON {"code":"...","unsupported":[]}。'
                       '无法迁移时明确列出。输出将作为独立 .cj 文件。\n片段契约：\n' + rules +
                       '\n全局清单：' + context + '\n片段：' + json.dumps(chunk, ensure_ascii=False))
@@ -764,6 +767,21 @@ def restore_snapshot(output, name):
         shutil.copy2(p, target_src/p.name); count += 1
     return {'restored': name, 'files': count}
 
+def _enforce_approval(config, config_path):
+    if not config.get('approval_ref'):
+        return
+    root = Path(__file__).resolve().parent.parent
+    script = root/'scripts'/'preflight_convert.py'
+    if not script.is_file():
+        raise SystemExit('approval preflight missing: scripts/preflight_convert.py')
+    proc = subprocess.run(
+        [sys.executable, str(script), '--config', str(Path(config_path).resolve()), '--root', str(root)],
+        capture_output=True, text=True, encoding='utf-8')
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stdout or '')
+        sys.stderr.write(proc.stderr or '')
+        raise SystemExit(2)
+
 def main():
     p=argparse.ArgumentParser(description='C++ → 仓颉原型')
     p.add_argument('source', nargs='?')
@@ -776,6 +794,8 @@ def main():
     p.add_argument('--compile-commands'); p.add_argument('--clang')
     args=p.parse_args()
     config=json.loads(Path(args.config).read_text(encoding='utf-8-sig')) if args.config else {}
+    if args.mode in {'convert','repair'}:
+        _enforce_approval(config,args.config)
     if args.mode == 'repair':
         if not args.target: p.error('repair 模式需要 --target')
         result=repair_output(args.target,config)
