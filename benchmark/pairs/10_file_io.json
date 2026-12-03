@@ -1,0 +1,11 @@
+{
+  "id": "10_file_io",
+  "stdin": "",
+  "argv": [],
+  "timeout_seconds": 120,
+  "expected": {
+    "source": "cpp_runtime",
+    "note": "The validator captures stdout and exit code from the compiled C++ baseline at run time. case.json.expected is only used to reject a stale sample baseline."
+  },
+  "notes": "Writes and removes xdtranc_bench_io.tmp; the validator runs the C++ baseline in an isolated temp cwd."
+}
