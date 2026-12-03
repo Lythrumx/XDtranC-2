@@ -351,7 +351,7 @@ class Validator:
 
     def _run_cpp(self, spec: CaseSpec) -> Any:
         """Return (CommandResult | None, reason_code, detail)."""
-        case_dir = Path(spec.case_dir) if spec.case_dir else None
+        case_dir = Path(spec.case_dir).resolve() if spec.case_dir else None
         if case_dir is None:
             return None, REASON_CPP_COMPILE_FAILED, 'case directory is missing'
         workdir = tempfile.mkdtemp(prefix='xdtranc-validation-')
@@ -361,7 +361,7 @@ class Validator:
             for include in spec.include_dirs:
                 argv.append('-I%s' % (case_dir / include).resolve())
             for source in spec.sources:
-                argv.append(str(case_dir / source))
+                argv.append(str((case_dir / source).resolve()))
             argv.extend(['-o', exe])
             compiled = self.executor(argv, str(case_dir), '', self.timeout_seconds)
             if compiled.timed_out:
@@ -395,7 +395,7 @@ class Validator:
             argv.extend(['--'] + list(spec.argv))
         result = self.executor(
             argv,
-            str(target),
+            str(Path(target).resolve()),
             spec.stdin,
             spec.timeout_seconds,
             env=self.cangjie_env,
