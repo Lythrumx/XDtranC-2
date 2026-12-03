@@ -1,0 +1,11 @@
+{
+  "id": "07_exception_guard",
+  "stdin": "",
+  "argv": [],
+  "timeout_seconds": 120,
+  "expected": {
+    "source": "cpp_runtime",
+    "note": "The validator captures stdout and exit code from the compiled C++ baseline at run time. case.json.expected is only used to reject a stale sample baseline."
+  },
+  "notes": "No stdin or argv; exception path prints caught:zero."
+}

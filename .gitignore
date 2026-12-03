@@ -34,6 +34,10 @@ desktop/config/*.local.json
 # ---- 临时文件 ----
 *.tmp
 
+# ---- Benchmark fixture 构建产物 ----
+benchmark/fixtures/**/target/target/
+benchmark/fixtures/**/cjpm.lock
+
 # ---- 编辑器 / 系统 ----
 .vscode/
 .idea/

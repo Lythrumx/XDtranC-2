@@ -1,0 +1,11 @@
+{
+  "id": "18_sstream_parse",
+  "stdin": "",
+  "argv": [],
+  "timeout_seconds": 120,
+  "expected": {
+    "source": "cpp_runtime",
+    "note": "The validator captures stdout and exit code from the compiled C++ baseline at run time. case.json.expected is only used to reject a stale sample baseline."
+  },
+  "notes": "Parses a literal string with std::istringstream; no stdin is read."
+}

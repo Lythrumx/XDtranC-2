@@ -125,6 +125,49 @@ def discover(cases_dir: Path, selected: list[str] | None = None) -> list[dict]:
     return cases
 
 
+def parse_test_total(text: str) -> int | None:
+    """Extract the case count from a ``cjpm test`` summary.
+
+    ``cjpm test`` exits 0 even when the generated project has no tests
+    (``TOTAL: 0``).  A zero exit code alone must never become ``passed``.
+    """
+    match = re.search(r'TOTAL:\s*(\d+)', strip_ansi(text or ''))
+    if not match:
+        return None
+    try:
+        return int(match.group(1))
+    except ValueError:
+        return None
+
+
+def verification_status(tests: dict) -> str | None:
+    """Return the honest tests status for the default benchmark report."""
+    status = tests.get('status')
+    if status != 'passed':
+        return status
+    total = parse_test_total(tests.get('stdout', ''))
+    if not total:
+        return 'unverified'
+    return status
+
+
+def run_paired_validation(out_root: Path, work_dir: Path, cxx: str | None,
+                          timeout: int) -> dict:
+    """Run xdtranc.validation against the just-produced convert artefacts."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from xdtranc.validation.report import run_validation
+
+    outcome = run_validation(
+        cases_dir=CASES_DIR,
+        run_dir=work_dir,
+        out_dir=out_root / 'validation',
+        cxx=cxx,
+        timeout_seconds=timeout,
+    )
+    return outcome['summary']
+
+
 def check_cpp(case: dict, cxx: Path, out_dir: Path, timeout: int) -> dict:
     directory = case['_dir']
     exe = out_dir / f"{case['id']}.exe"
@@ -178,7 +221,8 @@ def engine_stage(case: dict, out_dir: Path, mode: str, config: str | None,
     test_stderr = strip_ansi(tests.get('stderr', ''))
     expected = normalize(case.get('expected', ''))
     actual = normalize(test_stdout)
-    output_match = tests.get('status') == 'passed' and actual == expected
+    raw_tests_status = tests.get('status')
+    output_match = raw_tests_status == 'passed' and actual == expected
     if mode != 'convert':
         s1 = 'skip'
         test_detail = ''
@@ -198,8 +242,8 @@ def engine_stage(case: dict, out_dir: Path, mode: str, config: str | None,
         'source_lines': plan.get('source_lines', 0),
         'warnings': len(plan.get('warnings', [])),
         'analysis': plan.get('analysis'),
-        'compile': report.get('compile', {}).get('status'),
-        'tests': tests.get('status'),
+        'compile': (report.get('compile') or {}).get('status'),
+        'tests': verification_status(tests),
         's1': s1,
         'test_detail': test_detail,
         'repairs': len(report.get('repairs', [])),
@@ -216,10 +260,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--no-check-cpp', action='store_true')
     parser.add_argument('--case', action='append', default=None, help='only these case ids')
     parser.add_argument('--timeout', type=int, default=120)
+    parser.add_argument('--validation', action='store_true',
+                        help='run paired C++/Cangjie validation after convert')
     args = parser.parse_args(argv)
 
     if args.mode == 'convert' and not args.config:
         parser.error('--mode convert requires --config')
+    if args.validation and args.mode != 'convert':
+        print('--validation only applies to --mode convert', file=sys.stderr)
 
     ensure_cangjie_on_path()
     cxx = find_cxx(args.cxx)
@@ -288,6 +336,24 @@ def main(argv: list[str] | None = None) -> int:
     results_path = out_root / 'results.json'
     results_path.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding='utf-8')
 
+    validation_summary = None
+    if args.validation and args.mode == 'convert':
+        print('running paired validation ...')
+        try:
+            validation_summary = run_paired_validation(
+                out_root, work_dir, args.cxx, args.timeout)
+        except Exception as exc:
+            # A validation failure must not discard the convert results that
+            # were already written above.
+            print('paired validation failed: %s' % exc, file=sys.stderr)
+            validation_summary = {
+                'error': str(exc),
+                'total': 0,
+                'statuses': {},
+                'failure_rate_denominator': 0,
+                'test_failure_rate': None,
+            }
+
     fields = ['id', 'title', 'level', 'features', 'cpp_check', 'cpp_detail',
               'analyze', 'chunks', 'source_lines', 'warnings', 'analysis',
               'seconds', 'compile', 'tests', 's1', 'test_detail', 'repairs', 'error']
@@ -352,6 +418,23 @@ def main(argv: list[str] | None = None) -> int:
                 f"| {row['id']} | {row['title']} | {row['level']} | "
                 f"{row['cpp_check']} | {row['analyze']} | {row['chunks']} | "
                 f"{row['source_lines']} | {row['warnings']} |")
+    if validation_summary is not None:
+        validation_statuses = validation_summary.get('statuses', {})
+        validation_rate = validation_summary.get('test_failure_rate')
+        lines.extend([
+            '',
+            '## Paired validation',
+            '',
+            f"- passed: {validation_statuses.get('passed', 0)}",
+            f"- failed: {validation_statuses.get('failed', 0)}",
+            f"- missing: {validation_statuses.get('missing', 0)}",
+            f"- blocked: {validation_statuses.get('blocked', 0)}",
+            f"- failure-rate denominator: {validation_summary.get('failure_rate_denominator', 0)}",
+            f"- test_failure_rate: `{'null' if validation_rate is None else validation_rate}`",
+            '- report: `validation/validation-report.md`',
+        ])
+        if validation_summary.get('error'):
+            lines.append('- error: %s' % validation_summary['error'])
     lines.extend(['', '## Failures', ''])
     if failures:
         for row in failures:
@@ -368,6 +451,7 @@ def main(argv: list[str] | None = None) -> int:
         lines.extend([
             '- S0 = generated target compiles with `cjpm build`.',
             '- S1 = `cjpm run` stdout matches `case.json` expected output.',
+            '- `tests` is `cjpm test`; with no test cases (`TOTAL: 0`) it is recorded as `unverified`, not `passed`.',
             '- `repair_rounds` is 0 for a first-pass baseline; repairs are measured separately.',
         ])
     else:
@@ -378,7 +462,7 @@ def main(argv: list[str] | None = None) -> int:
         ])
     (out_root / 'summary.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
-    print(json.dumps({
+    payload = {
         'out': str(out_root),
         'cases': total,
         'cpp_pass': cpp_pass,
@@ -386,7 +470,10 @@ def main(argv: list[str] | None = None) -> int:
         'compile_pass': compile_pass,
         's1_pass': s1_pass,
         'failures': len(failures),
-    }, ensure_ascii=False, indent=2))
+    }
+    if validation_summary is not None:
+        payload['validation'] = validation_summary
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0 if not failures else 1
 
 

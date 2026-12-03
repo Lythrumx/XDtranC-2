@@ -1,0 +1,24 @@
+{
+  "mode": "convert",
+  "status": "generated",
+  "source_lines": 34,
+  "chunk_count": 1,
+  "compile": {
+    "status": "not_run"
+  },
+  "tests": {
+    "status": "not_run"
+  },
+  "compile_error_line_ratio": null,
+  "test_failure_rate": null,
+  "formal_acceptance": false,
+  "unsupported": [],
+  "snapshots": [
+    "S0",
+    "S1"
+  ],
+  "limitations": [
+    "fixture artifact; not produced by a model conversion"
+  ],
+  "target_lines": 43
+}
