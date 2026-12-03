@@ -123,6 +123,18 @@ function checkSource({ root, source, compliance }) {
   };
 }
 
+function checkLibrary(compliance, libraryId) {
+  const library = (compliance.approved_libraries || []).find(
+    item => String(item.id) === String(libraryId)
+  );
+  if (!library) return { allowed: false, reason: 'library_not_approved' };
+  const approval = String(library.approval_id || '');
+  if (!approval || approval.toUpperCase() === 'PENDING') {
+    return { allowed: false, reason: 'library_approval_pending' };
+  }
+  return { allowed: true, reason: 'ok' };
+}
+
 function safeText(value) {
   if (value === null || value === undefined) return '';
   const text = String(value);
@@ -162,6 +174,7 @@ module.exports = {
   AUDIT_FIELDS,
   loadCompliance,
   checkSource,
+  checkLibrary,
   appendAudit,
   sha256File,
   matchesDeny
