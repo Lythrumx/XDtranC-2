@@ -2,6 +2,11 @@
 import argparse, difflib, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 
+try:
+    from .c_runtime import detect as detect_c_runtime, summarize as summarize_c_runtime, prompt_block as c_runtime_prompt
+except ImportError:
+    from c_runtime import detect as detect_c_runtime, summarize as summarize_c_runtime, prompt_block as c_runtime_prompt
+
 EXTENSIONS = {'.cpp', '.cc', '.cxx', '.h', '.hpp', '.hxx'}
 IGNORE = {'.git', 'node_modules', 'build', '.deepworks', '__pycache__'}
 
@@ -44,78 +49,243 @@ def _unit_meta(text):
     head = lines[0] if lines else ''
     if head.startswith('template'):
         head = re.sub(r'^template\s*<.*?>\s*', '', head) or (lines[1] if len(lines) > 1 else '')
-    name, kind = None, 'declaration'
-    m = re.search(r'\b(class|struct|enum|union|namespace)\s+(\w+)', head)
+    name, kind, owner = None, 'declaration', None
+    m = re.search(r'\b(class|struct|enum|union|namespace)\s+(?:[A-Z_][A-Z0-9_]*\s+)?(\w+)', head)
     if m: kind, name = m.group(1), m.group(2)
     else:
         m = re.match(r'using\s+(\w+)\s*=', head)
         if m: kind, name = 'alias', m.group(1)
         else:
-            m = re.search(r'([A-Za-z_]\w*)\s*\(', head)
-            if m: kind, name = 'function', m.group(1)
+            m = re.search(r'([A-Za-z_]\w*)::(~?[A-Za-z_]\w*)\s*\(', head)
+            if m: kind, name, owner = 'function', m.group(2), m.group(1)
             else:
-                m = re.search(r'([A-Za-z_]\w*)\s*(?:=|;)', head)
-                if m: kind, name = 'variable', m.group(1)
+                m = re.search(r'([A-Za-z_]\w*)\s*\(', head)
+                if m: kind, name = 'function', m.group(1)
+                else:
+                    m = re.search(r'([A-Za-z_]\w*)\s*(?:=|;)', head)
+                    if m: kind, name = 'variable', m.group(1)
     signature = head[:200]
-    return {'name': name or 'anonymous', 'kind': kind, 'signature': signature}
+    return {'name': name or 'anonymous', 'kind': kind, 'signature': signature, 'owner': owner}
 
-def _top_level_units(text):
-    """Split into top-level C++ declarations; never end a unit inside braces."""
+def _brace_block_bounds(text):
+    """Return the first top-level brace pair as (open_index, close_index)."""
     lines = text.splitlines(keepends=True)
-    units, header, start, depth, block = [], [], 1, 0, False
-    for number, line in enumerate(lines, 1):
+    depth, block, opened = 0, False, None
+    for index, line in enumerate(lines):
+        code, block = _strip_code(line, block)
+        for char in code:
+            if char == '{':
+                if opened is None:
+                    opened = index
+                depth += 1
+            elif char == '}' and opened is not None:
+                depth -= 1
+                if depth == 0:
+                    return opened, index
+    return None
+
+
+def _looks_like_method(text, class_name=''):
+    """Conservative discriminator: only move inline method definitions to extend."""
+    clean = _clean(text)
+    stripped = ' '.join(clean.split())
+    if not stripped or stripped.endswith(';'):
+        return False
+    if re.search(r'\b(?:using|typedef|friend|static_assert|enum)\b', stripped):
+        return False
+    if re.search(r'\bclass\b|\bstruct\b|\bunion\b', stripped):
+        return False
+    # Cangjie extend cannot contain override/virtual members; keep them in the class skeleton.
+    if re.search(r'\b(?:virtual|override|final)\b', stripped):
+        return False
+    if class_name and re.search(r'(?:\b' + re.escape(class_name) + r'\s*\(|~\s*' + re.escape(class_name) + r'\s*\()', stripped):
+        return False
+    return bool(re.search(r'\w+\s*\([^;{}]*\)\s*(?:const\s*)?(?:noexcept\s*)?\{', stripped)
+                or re.search(r'\boperator\s*[^\s(]*\s*\(', stripped))
+
+
+def _qualify(meta, scope, container=None):
+    parts = list(scope)
+    if container:
+        parts.append(container['name'])
+    parts.append(meta['name'])
+    meta['qualified'] = '.'.join(parts)
+    meta['scope'] = list(scope)
+    if container:
+        meta['container'] = container
+    return meta
+
+
+def _split_class(text, start, end, scope, budget, warnings):
+    """Keep the type skeleton/fields; put inline method bodies into extend units."""
+    meta = _unit_meta(text)
+    name = meta.get('name') or 'anonymous'
+    bounds = _brace_block_bounds(text)
+    if not bounds:
+        return [{'start': start, 'end': end, 'text': text, 'meta': _qualify(dict(meta), scope)}]
+    open_index, close_index = bounds
+    lines = text.splitlines(keepends=True)
+    header = ''.join(lines[:open_index + 1])
+    body = lines[open_index + 1:close_index]
+    footer = ''.join(lines[close_index:])
+    skeleton_parts, methods = [], []
+    current, current_start, depth, block = [], None, 0, False
+    member_base = start + open_index + 1
+    for index, line in enumerate(body):
         code, block = _strip_code(line, block)
         stripped = code.strip()
-        for ch in code:
-            if ch == '{': depth += 1
-            elif ch == '}': depth = max(0, depth - 1)
-        ended = depth == 0 and bool(stripped) and (stripped.startswith('#') or stripped.endswith(';') or stripped.endswith('}'))
+        if current_start is None:
+            if not stripped:
+                skeleton_parts.append(line); continue
+            if re.match(r'^(?:public|protected|private)\s*:', stripped):
+                skeleton_parts.append(line); continue
+            if stripped.startswith('#'):
+                skeleton_parts.append(line); continue
+            current_start = index
+        current.append(line)
+        for char in code:
+            if char == '{': depth += 1
+            elif char == '}': depth = max(0, depth - 1)
+        ended = depth == 0 and bool(stripped) and (stripped.endswith(';') or stripped.endswith('}'))
+        if not ended:
+            continue
+        raw = ''.join(current)
+        if _looks_like_method(raw, name):
+            methods.append({'start': member_base + current_start, 'end': member_base + index,
+                            'text': raw, 'meta': _qualify(_unit_meta(raw), scope, {'kind': 'class', 'name': name}),
+                            'fragment': 'method'})
+        else:
+            skeleton_parts.extend(current)
+        current, current_start = [], None
+    if current:
+        skeleton_parts.extend(current)
+    if not methods:
+        return [{'start': start, 'end': end, 'text': text, 'meta': _qualify(dict(meta), scope)}]
+    skeleton_text = header + ''.join(skeleton_parts) + footer
+    skeleton_meta = _qualify(dict(meta), scope)
+    skeleton_meta['container'] = {'kind': 'class', 'name': name}
+    skeleton = {'start': start, 'end': end, 'text': skeleton_text,
+                'meta': skeleton_meta,
+                'container': {'kind': 'class', 'name': name}, 'fragment': 'skeleton'}
+    if len(skeleton_text) > budget:
+        warnings.append(f'{name}: 类骨架仍超过片段预算，保留完整骨架')
+    return [skeleton] + methods
+
+
+def _parse_units(lines, base_line, scope, budget, warnings, units):
+    """Flatten namespaces and split large class bodies into skeleton/extend units."""
+    base_line = int(base_line)
+    index, start_index, depth, block = 0, None, 0, False
+    while index < len(lines):
+        line = lines[index]
+        code, block = _strip_code(line, block)
+        stripped = code.strip()
+        if start_index is None:
+            if not stripped:
+                index += 1; continue
+            if stripped.startswith('#'):
+                index += 1; continue
+            start_index = index
+        for char in code:
+            if char == '{': depth += 1
+            elif char == '}': depth = max(0, depth - 1)
+        ended = depth == 0 and bool(stripped) and (stripped.endswith(';') or stripped.endswith('}'))
         if ended:
-            item = {'start': start, 'end': number, 'text': ''.join(lines[start-1:number])}
-            (header if stripped.startswith('#') else units).append(item)
-            start = number + 1
-    if start <= len(lines):
-        tail = ''.join(lines[start-1:])
-        if tail.strip(): units.append({'start': start, 'end': len(lines), 'text': tail, 'incomplete': True})
-    return units, header
+            text = ''.join(lines[start_index:index + 1])
+            start = base_line + start_index
+            end = base_line + index
+            clean = _clean(text)
+            head = clean.lstrip()
+            meta = _unit_meta(text)
+            namespace = re.match(r'(?:inline\s+)?namespace(?:\s+(\w+))?\s*\{', head)
+            extern_c = re.match(r'extern\s*\{', head)
+            class_match = meta.get('kind') in ('class', 'struct', 'union')
+            if namespace or extern_c:
+                bounds = _brace_block_bounds(text)
+                inner = []
+                if bounds:
+                    open_index, close_index = bounds
+                    inner_lines = lines[start_index + open_index + 1:start_index + close_index]
+                    inner_scope = scope + ((namespace.group(1),) if namespace and namespace.group(1) else ())
+                    _parse_units(inner_lines, start + open_index + 1, inner_scope, budget, warnings, inner)
+                if inner:
+                    units.extend(inner)
+                elif text.strip():
+                    units.append({'start': start, 'end': end, 'text': text,
+                                  'meta': _qualify(_unit_meta(text), scope)})
+            elif class_match and len(text) > budget:
+                units.extend(_split_class(text, start, end, scope, budget, warnings))
+            else:
+                meta = _qualify(_unit_meta(text), scope)
+                owner = meta.get('owner')
+                if owner:
+                    meta['container'] = {'kind': 'class', 'name': owner}
+                    meta['fragment'] = 'method'
+                units.append({'start': start, 'end': end, 'text': text, 'meta': meta,
+                              'fragment': meta.get('fragment')})
+            start_index = None
+        index += 1
+    if start_index is not None:
+        text = ''.join(lines[start_index:])
+        if text.strip():
+            meta = _qualify(_unit_meta(text), scope)
+            units.append({'start': base_line + start_index, 'end': base_line + len(lines),
+                          'text': text, 'meta': meta, 'incomplete': True})
+
 
 def _add_chunks(rel, text, budget, chunks, warnings):
-    units, _ = _top_level_units(text)
+    units = []
+    _parse_units(text.splitlines(keepends=True), 1, (), budget, warnings, units)
     if not units:
         warnings.append(f'{rel}: 未发现顶层声明'); return
-    current, size = [], 0
+    current, size, group = [], 0, None
+    def unit_group(unit):
+        meta = unit['meta']
+        container = meta.get('container')
+        return (tuple(meta.get('scope', [])), (container or {}).get('name'), unit.get('fragment'))
     def emit():
-        nonlocal current, size
+        nonlocal current, size, group
         if not current: return
         start, end = current[0]['start'], current[-1]['end']
+        meta = current[0]['meta']
         chunk = {'id': len(chunks)+1, 'path': rel, 'start': start, 'end': end,
                  'text': ''.join(u['text'] for u in current),
                  'units': [dict(u['meta'], start=u['start'], end=u['end']) for u in current]}
+        if meta.get('scope'): chunk['scope'] = list(meta['scope'])
+        if meta.get('container'): chunk['container'] = dict(meta['container'])
+        if current[0].get('fragment'): chunk['fragment'] = current[0]['fragment']
         if size > budget:
             chunk['oversize'] = True
-            warnings.append(f'{rel}:{start}-{end} 顶层声明超过片段预算，未拆分')
+            warnings.append(f'{rel}:{start}-{end} 片段超过预算，未继续拆分')
         if any(u['meta']['name'] == 'main' for u in current): chunk['entry'] = True
-        chunks.append(chunk); current, size = [], 0
+        chunk['ffi'] = detect_c_runtime(chunk['text'])
+        chunks.append(chunk); current, size, group = [], 0, None
     for unit in units:
-        unit['meta'] = _unit_meta(unit['text'])
         if unit.get('incomplete'):
             warnings.append(f'{rel}:{unit["start"]}-{unit["end"]} 文件结尾声明不完整')
-        if current and size + len(unit['text']) > budget:
+        key = unit_group(unit)
+        if current and (group != key or size + len(unit['text']) > budget):
             emit()
+        if not current: group = key
         current.append(unit); size += len(unit['text'])
     emit()
 
 def _attach_contracts(chunks):
-    symbols = [{'name': u['name'], 'kind': u['kind'], 'chunk': c['id'], 'signature': u['signature']}
+    symbols = [{'name': u['name'], 'qualified': u.get('qualified', u['name']), 'kind': u['kind'],
+                'chunk': c['id'], 'signature': u['signature'], 'scope': u.get('scope', []),
+                'container': u.get('container')}
                for c in chunks for u in c['units']]
     for chunk in chunks:
-        own = {u['name'] for u in chunk['units']}
+        own = {u.get('qualified', u['name']) for u in chunk['units']}
         seen, externals = set(), []
         for item in symbols:
-            if item['name'] in own or item['name'] in seen: continue
-            seen.add(item['name']); externals.append(item)
+            key = item['qualified']
+            if key in own or key in seen: continue
+            seen.add(key); externals.append(item)
         chunk['contract'] = {
-            'defines': [{'name': u['name'], 'kind': u['kind'], 'signature': u['signature']} for u in chunk['units']],
+            'defines': [{'name': u['name'], 'qualified': u.get('qualified', u['name']), 'kind': u['kind'],
+                         'signature': u['signature'], 'scope': u.get('scope', []),
+                         'container': u.get('container')} for u in chunk['units']],
             'externals': externals,
             'entry': bool(chunk.get('entry')),
         }
@@ -143,6 +313,7 @@ def inspect_project(root, budget=12000):
                     record['kind'] = 'unsupported_encoding'; files.append(record); continue
                 lines = text.splitlines(keepends=True)
                 record.update(kind='source', lines=len(lines), includes=re.findall(r'^\s*#\s*include\s*[<"]([^>"]+)', text, re.M), symbols=re.findall(r'\b(?:class|struct|enum)\s+(\w+)', text))
+                record['ffi'] = detect_c_runtime(text)
                 for number, line in enumerate(lines, 1):
                     if len(line) > budget:
                         raise ValueError(f'{rel}:{number} 单行超预算，需要人工切分')
@@ -151,7 +322,20 @@ def inspect_project(root, budget=12000):
     if not chunks:
         raise ValueError('未找到 UTF-8 C++ 源文件')
     _attach_contracts(chunks)
-    return {'root': str(root), 'analysis': 'heuristic-not-clang', 'source_lines': sum(f.get('lines',0) for f in files), 'files': files, 'chunks': chunks, 'warnings': warnings, 'limitations': ['包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义', '按顶层声明边界切分并生成符号契约；单条声明超过预算时不拆分并标记', '非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收']}
+    ffi_seen, ffi_boundaries = set(), []
+    for source in files:
+        for item in source.get('ffi', []):
+            if item['symbol'] in ffi_seen:
+                continue
+            ffi_seen.add(item['symbol'])
+            ffi_boundaries.append(item)
+    return {'root': str(root), 'analysis': 'heuristic-not-clang', 'source_lines': sum(f.get('lines',0) for f in files),
+            'files': files, 'chunks': chunks, 'warnings': warnings,
+            'ffi_boundaries': ffi_boundaries, 'ffi_summary': summarize_c_runtime(ffi_boundaries),
+            'limitations': ['包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义',
+                            '按命名空间和类边界切分；内联方法进入 extend 片段，类骨架保留字段/构造/声明',
+                            'C 运行时只做边界分类，不伪造 FFI；va_list、snprintf、FILE* 等必须显式处理',
+                            '非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收']}
 
 def provider(config, messages, schema='code'):
     if not config.get('approve_source_upload'):
@@ -167,7 +351,8 @@ def provider(config, messages, schema='code'):
     # Do not follow redirects carrying source or credentials.
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kwargs): return None
-    with urllib.request.build_opener(NoRedirect).open(req, timeout=120) as response:
+    request_timeout = max(10, int(config.get('request_timeout_seconds', 120)))
+    with urllib.request.build_opener(NoRedirect).open(req, timeout=request_timeout) as response:
         data = json.loads(response.read(4_000_001))
     text = data['choices'][0]['message']['content'].strip()
     text = re.sub(r'^```(?:json)?\s*|\s*```$', '', text)
@@ -448,7 +633,7 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             plan['frontend'] = {'name': 'heuristic', 'fallback': True,
                                 'reason': type(exc).__name__ + ': ' + str(exc)[:300]}
     dump(output/'plan.json', plan)
-    report = {'mode':mode, 'status':'analyzed', 'source_lines':plan['source_lines'], 'chunk_count':len(plan['chunks']), 'compile':{'status':'not_run'}, 'tests':{'status':'not_run'}, 'compile_error_line_ratio':None, 'test_failure_rate':None, 'formal_acceptance':False, 'unsupported':[], 'snapshots':[], 'limitations':plan['limitations'], 'frontend':plan.get('frontend'), 'project_model':plan.get('project_model')}
+    report = {'mode':mode, 'status':'analyzed', 'source_lines':plan['source_lines'], 'chunk_count':len(plan['chunks']), 'compile':{'status':'not_run'}, 'tests':{'status':'not_run'}, 'compile_error_line_ratio':None, 'test_failure_rate':None, 'formal_acceptance':False, 'unsupported':[], 'snapshots':[], 'limitations':plan['limitations'], 'frontend':plan.get('frontend'), 'project_model':plan.get('project_model'), 'ffi_boundaries':plan.get('ffi_boundaries', []), 'ffi_summary':plan.get('ffi_summary', [])}
     dump(output/'report.json',report)
     if mode == 'analyze': return report
     if mode != 'convert': raise ValueError('未知模式')
@@ -462,17 +647,47 @@ def run(root, output, config=None, mode='analyze', budget=12000,
     if plan.get('global_symbols'):
         contracts.append({'project_symbols': plan['global_symbols']})
     context = json.dumps(contracts,ensure_ascii=False)
-    if len(context)>20000:
-        report.update(status='blocked',reason='全局依赖上下文超过预算，需要缩小项目范围')
+    context_limit = int(config.get('max_context_chars', 20000))
+    if len(context)>context_limit:
+        report.update(status='blocked',reason=f'全局依赖上下文 {len(context)} 字符超过预算 {context_limit}，需要缩小项目范围')
         dump(output/'report.json', report); return report
     source_map=[]
     try:
         for chunk in plan['chunks']:
+            if chunk.get('oversize'):
+                reason = f"{chunk['path']}:{chunk['start']}-{chunk['end']} 片段 {len(chunk['text'])} 字符超过预算；未调用模型，避免截断或伪造"
+                report['unsupported'].append({'path': chunk['path'], 'start': chunk['start'],
+                                              'end': chunk['end'], 'reason': reason})
+                name = f'src/chunk_{chunk["id"]:04d}.cj'
+                (target/name).write_text('package migration\n\n// XDTRANCC_UNSUPPORTED_OVERSIZE: ' + reason + '\n', encoding='utf-8')
+                source_map.append({'source': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                                   'target': name, 'mapping': 'unsupported-oversize'})
+                dump(output/'source-map.json', source_map)
+                continue
             contract = chunk.get('contract', {})
+            placement = []
+            if chunk.get('scope'):
+                placement.append('本片段来自 C++ 命名空间 ' + '::'.join(chunk['scope']) +
+                                 '；输出仍为 package migration，不要生成 C++ namespace 语法。')
+            container = chunk.get('container')
+            if container and container.get('name'):
+                if chunk.get('fragment') == 'skeleton':
+                    placement.append('这是类 ' + container['name'] + ' 的骨架片段：输出 class ' + container['name'] +
+                                     '，保留字段、构造、声明和访问语义；不要在骨架中重复实现后续 extend 方法。'
+                                     '字段若被 extend 方法使用，必须使用包内可见性（默认/internal），不能生成 private，'
+                                     '否则 extend 无法访问；无法放宽可见性时标记 unsupported。')
+                else:
+                    placement.append('这是类 ' + container['name'] + ' 的成员片段：输出 extend ' + container['name'] +
+                                     ' { ... }，只包含本片段成员；不要重复 class、字段或构造。'
+                                     'Cangjie extend 中不能使用 override；virtual/override/final 成员必须保留在类骨架或标记 unsupported。'
+                                     '无法放入 extend 的构造/析构必须明确说明。')
+            ffi_rule = c_runtime_prompt(chunk.get('ffi', []))
             rules = ('本片段必须定义：' + json.dumps(contract.get('defines', []), ensure_ascii=False) + '\n'
                      '其它片段已定义、禁止重复声明：' + json.dumps(contract.get('externals', []), ensure_ascii=False) + '\n'
                      + ('本片段包含 main，必须完整实现 main 与全部测试。' if contract.get('entry') else '本片段不包含 main，禁止生成 main。') + '\n'
                      '跨片段调用必须按签名引用，不要重新声明。\n'
+                     + '\n'.join(placement) + '\n'
+                     + ffi_rule +
                      '仓颉语法约束：异常使用 error.message（Exception 没有 getMessage）；直接使用全局 println/eprintln，不要从 std.env 导入。')
             prompt = ('将 C++ 片段迁移为仓颉，包名 migration。保持语义，不使用占位实现。只返回 JSON {"code":"...","unsupported":[]}。'
                       '无法迁移时明确列出。输出将作为独立 .cj 文件。\n片段契约：\n' + rules +

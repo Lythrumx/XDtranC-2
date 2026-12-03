@@ -43,6 +43,16 @@ python xdtranc/engine.py <项目> <输出> --mode convert `
 
 输出目录必须不存在，且不能与源码目录嵌套。
 
+## 分片与 C 运行时边界
+
+- 分片器会展开 namespace，并把大类拆成 `class` 骨架 + `extend` 成员片段。
+- `virtual/override/final` 成员保留在类骨架；Cangjie `extend` 不能使用 `override`。
+- 被 `extend` 使用的字段必须包内可见，不能生成 `private`。
+- `va_list`、`snprintf`、`FILE*`、`malloc/free` 等会进入 FFI 边界策略；不能映射时写入 `unsupported`，不伪造实现。
+- 超过片段预算的单个大函数会标记 `XDTRANCC_UNSUPPORTED_OVERSIZE`，不发送给模型。
+
+详细规则见 `docs/分片与FFI边界策略.md`。
+
 ## 真实链路验证
 
 `xdtranc/frontend/examples/demo`：
@@ -62,6 +72,16 @@ Push-Location xdtranc
 python -m unittest discover -s tests -v
 Pop-Location
 ```
+
+## 分片与 FFI 边界
+
+- 命名空间会被展开为内部声明，避免整个 `namespace` 变成一个超大片段。
+- 大类会拆成“类骨架”和 `extend` 成员片段；骨架保留字段、构造、虚函数/覆盖方法和声明。
+- Cangjie `extend` 不能使用 `override`，也不能访问 `private` 字段；生成器会提示保持包内可见性。
+- C 运行时符号（`va_list`、`snprintf`、`FILE*`、`fopen` 等）会进入 `ffi_boundaries`，按 `direct` / `ffi` / `unsupported` 三类处理。
+- 超过预算且无法安全拆分的单片不会发给模型，而是生成显式 unsupported 占位，避免截断和伪造。
+
+详细策略见 `docs/FFI边界策略.md`。
 
 ## 边界
 

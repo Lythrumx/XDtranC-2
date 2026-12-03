@@ -3,6 +3,9 @@
 .opencode/
 uploads/
 
+# ---- 真实验收项目源码（授权范围内，禁止上传）----
+real-projects/
+
 # ---- Python ----
 __pycache__/
 *.py[cod]
@@ -43,3 +46,6 @@ Thumbs.db
 
 # 演示缓存内的日志一并保留
 !outputs/real-convert/**
+
+# ---- tinyxml2 真实库预演中间产物（本地，不上传）----
+outputs/real-convert/tinyxml2-*/

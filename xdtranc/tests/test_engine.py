@@ -2,6 +2,7 @@
 from pathlib import Path
 from unittest.mock import patch
 from engine import inspect_project,run,command,provider,_add_chunks,_attach_contracts,parse_diagnostics,_validate_patch,_change_stats,restore_snapshot
+from c_runtime import detect as detect_c_runtime, summarize as summarize_c_runtime
 class Tests(unittest.TestCase):
  def setUp(self):
   self.t=tempfile.TemporaryDirectory();self.base=Path(self.t.name);self.src=self.base/'src';self.src.mkdir();(self.src/'main.cpp').write_text('#include <iostream>\nclass Demo {};\nint main(){return 0;}\n')
@@ -46,6 +47,36 @@ class Tests(unittest.TestCase):
   chunks=[];w=[];_add_chunks('x.cpp',text,300,chunks,w);_attach_contracts(chunks)
   mains=[c for c in chunks if c.get('entry')]
   self.assertEqual(len(mains),1);self.assertEqual([u['name'] for u in mains[0]['units']],['main']);self.assertTrue(mains[0]['text'].rstrip().endswith('}'))
+ def test_namespace_and_class_fragments(self):
+  text='''namespace demo {
+class Big {
+ private:
+  int x;
+ public:
+  Big() : x(0) {}
+  int add(int v) { return x + v; }
+  int get() const { return x; }
+};
+int free_fn() { return 1; }
+}
+'''
+  chunks=[];w=[];_add_chunks('x.cpp',text,120,chunks,w);_attach_contracts(chunks)
+  self.assertEqual([c.get('fragment') for c in chunks],['skeleton','method',None])
+  self.assertEqual(chunks[0]['scope'],['demo'])
+  self.assertEqual(chunks[0]['container']['name'],'Big')
+  self.assertEqual([u['name'] for u in chunks[1]['units']],['add','get'])
+  self.assertEqual(chunks[1]['units'][0]['qualified'],'demo.Big.add')
+  self.assertEqual(chunks[2]['units'][0]['qualified'],'demo.free_fn')
+
+ def test_c_runtime_boundaries(self):
+  text='void f(){ va_list ap; vsnprintf(buf, n, fmt, ap); FILE* fp = fopen("x", "r"); }'
+  found=detect_c_runtime(text)
+  symbols={x['symbol'] for x in found}
+  self.assertEqual(symbols, {'va_list','vsnprintf','FILE','fopen'})
+  summary=summarize_c_runtime(found)
+  self.assertIn(('variadic','unsupported'), {(x['category'],x['strategy']) for x in summary})
+  self.assertIn(('file_io','ffi'), {(x['category'],x['strategy']) for x in summary})
+
  def test_contract_externals(self):
   text='struct A { int x; };\n'+'int main() {\n'+' int v=0;\n'*100+' return 0;\n}\n'
   chunks=[];w=[];_add_chunks('x.cpp',text,300,chunks,w);_attach_contracts(chunks)

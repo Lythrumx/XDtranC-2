@@ -6,7 +6,15 @@
   "approve_commands": true,
   "approve_repairs": false,
   "max_output_tokens": 16384,
+  "max_context_chars": 60000,
+  "request_timeout_seconds": 300,
   "repair_rounds": 3,
-  "compile_argv": ["cjpm", "build"],
-  "test_argv": ["cjpm", "run"]
+  "compile_argv": [
+    "cjpm",
+    "build"
+  ],
+  "test_argv": [
+    "cjpm",
+    "run"
+  ]
 }

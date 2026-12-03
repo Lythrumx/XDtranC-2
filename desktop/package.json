@@ -37,6 +37,10 @@
         "to": "xdtranc/engine.py"
       },
       {
+        "from": "../xdtranc/c_runtime.py",
+        "to": "xdtranc/c_runtime.py"
+      },
+      {
         "from": "../xdtranc/frontend",
         "to": "xdtranc/frontend",
         "filter": [
