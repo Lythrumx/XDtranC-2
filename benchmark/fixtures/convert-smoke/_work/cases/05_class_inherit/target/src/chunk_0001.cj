@@ -3,7 +3,7 @@ package migration
 // Synthetic fixture used to exercise the validation pipeline end to end.
 // See benchmark/fixtures/convert-smoke/README.md.
 open class Shape {
-    open func area(): Float64 {
+    public open func area(): Float64 {
         return 0.0
     }
 }
