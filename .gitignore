@@ -25,6 +25,11 @@ yarn-error.log*
 outputs/*
 !outputs/real-convert/
 !outputs/frontend/
+outputs/audit/
+
+# ---- 夹具构建产物 ----
+benchmark/fixtures/**/target/target/
+benchmark/fixtures/**/cjpm.lock
 
 # ---- 本地配置与密钥 ----
 .env

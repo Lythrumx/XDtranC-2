@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron')
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
+const { loadCompliance, checkSource, appendAudit } = require('./compliance');
 
 const ROOT = app.isPackaged ? process.resourcesPath : path.resolve(__dirname, '..');
 const ENGINE = path.join(ROOT, 'xdtranc', 'engine.py');
@@ -9,6 +10,7 @@ const RUNS = path.join(ROOT, 'outputs', 'desktop-runs');
 const COMPILE_DBS = path.join(RUNS, '_compile_commands');
 const EXPORTS = path.join(ROOT, 'outputs', 'exports');
 const CONFIG = app.isPackaged ? path.join(process.resourcesPath, 'config', 'convert.json') : path.join(__dirname, 'config', 'convert.json');
+const COMPLIANCE = app.isPackaged ? path.join(process.resourcesPath, 'config', 'compliance.json') : path.join(__dirname, 'config', 'compliance.json');
 
 function findPython() {
   const explicit = process.env.PYTHON;
@@ -39,6 +41,15 @@ const SAMPLE_MAP = {
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function providerLabel() {
+  try {
+    const config = readJson(CONFIG);
+    return String(config.model || config.endpoint || 'configured').slice(0, 80);
+  } catch {
+    return 'unconfigured';
+  }
 }
 
 function isInside(child, parent) {
@@ -333,6 +344,47 @@ ipcMain.handle('run-engine', async (event, request) => {
   } else {
     const source = path.resolve(request.source || '');
     if (!fs.existsSync(source) || !fs.statSync(source).isDirectory()) throw new Error('源码目录不存在');
+
+    const compliance = loadCompliance(COMPLIANCE);
+    const gate = checkSource({ root: ROOT, source, compliance });
+    if (!gate.allowed) {
+      try {
+        appendAudit({
+          root: ROOT,
+          compliance,
+          event: 'upload_denied',
+          fields: {
+            library_id: gate.libraryId,
+            source_root: gate.sourceRoot,
+            chunk_count: 0,
+            provider: providerLabel(),
+            approval_id: gate.approvalId,
+            result: 'denied',
+            reason: gate.reason
+          }
+        });
+      } catch (error) {
+        console.error('compliance audit write failed:', error.message);
+      }
+      throw new Error(`${gate.reason}: ${gate.relative || ''}`);
+    }
+    if (mode === 'convert') {
+      appendAudit({
+        root: ROOT,
+        compliance,
+        event: 'upload_allowed',
+        fields: {
+          library_id: gate.libraryId,
+          source_root: gate.sourceRoot,
+          chunk_count: 0,
+          provider: providerLabel(),
+          approval_id: gate.approvalId,
+          result: 'allowed',
+          reason: 'entry_gate'
+        }
+      });
+    }
+
     const runName = safeRunName(request.runName);
     output = path.join(RUNS, runName);
     if (!isInside(output, RUNS)) throw new Error('输出目录越界');
