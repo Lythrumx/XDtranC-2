@@ -69,7 +69,7 @@ class MetricsTests(unittest.TestCase):
             CaseResult('a', 'passed'),
             CaseResult('b', 'failed', 'output_mismatch'),
             CaseResult('c', 'missing', 'no_generated_target'),
-            CaseResult('d', 'blocked', 'build_failed'),
+            CaseResult('d', 'blocked', 'build_timeout'),
         ]
         summary = summarize(results)
         self.assertEqual(summary['passed'], 1)
@@ -189,7 +189,7 @@ class EvaluateTests(unittest.TestCase):
             self.assertEqual(len(runner.calls), 4)
 
     @mock.patch('xdtranc.validation.runner.cangjie_available', return_value=True)
-    def test_build_failure_is_blocked(self, _sdk):
+    def test_build_failure_is_failed(self, _sdk):
         with tempfile.TemporaryDirectory() as tmp:
             spec, target = self._spec_and_target(tmp)
             runner = FakeRunner(
@@ -198,9 +198,23 @@ class EvaluateTests(unittest.TestCase):
                 CommandOutcome(returncode=1, stderr="error: 'append' is not a member"),
             )
             result = evaluate(spec, target, runner=runner, cxx=Path('C:/fake/clang++.exe'))
-            self.assertEqual(result.status, 'blocked')
+            self.assertEqual(result.status, 'failed')
             self.assertEqual(result.reason, 'build_failed')
             self.assertIn('append', result.cangjie['build']['stderr'])
+
+    @mock.patch('xdtranc.validation.runner.cangjie_available', return_value=True)
+    def test_run_error_is_failed(self, _sdk):
+        with tempfile.TemporaryDirectory() as tmp:
+            spec, target = self._spec_and_target(tmp)
+            runner = FakeRunner(
+                CommandOutcome(returncode=0),
+                CommandOutcome(returncode=0, stdout='7\n'),
+                CommandOutcome(returncode=0),
+                CommandOutcome(returncode=-1, error='OSError: cannot execute cangjie target'),
+            )
+            result = evaluate(spec, target, runner=runner, cxx=Path('C:/fake/clang++.exe'))
+            self.assertEqual(result.status, 'failed')
+            self.assertEqual(result.reason, 'run_error')
 
     @mock.patch('xdtranc.validation.runner.cangjie_available', return_value=True)
     def test_output_mismatch_is_failed(self, _sdk):

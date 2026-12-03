@@ -15,9 +15,9 @@
 | 状态 | 含义 | 计入失败率分母 |
 | --- | --- | --- |
 | `passed` | C++ 与仓颉都实际运行，stdout 与退出码都一致 | 是 |
-| `failed` | 两者都实际运行，但 stdout 或退出码不一致 | 是 |
+| `failed` | 两者实际运行不一致，或生成 target 构建失败/运行错误；属于可判定的转换失败 | 是 |
 | `missing` | 没有生成产物（缺 `target/src`），或没有配对定义 | 否 |
-| `blocked` | 工具缺失、超时、构建阻断、C++ 基线失效，无法判定 | 否 |
+| `blocked` | 仅限工具缺失、构建/运行超时、C++ 基线本身失效，无法判定 | 否 |
 
 硬性规则：
 
@@ -35,19 +35,26 @@ test_failure_rate = failed / (passed + failed)
 - 分母为 0 时输出 `null`，不能写 0。
 - 报告同时给出四态计数和按原因聚合，便于区分“转换失败”和“无法判定”。
 
-## 4. 什么情况算 `blocked`
+## 4. 什么情况算 `blocked` / `failed`
+
+`blocked` 只留给“验证器自己无法判定”的情况：
 
 - `tool_missing:clang++`：找不到 C++ 编译器。
 - `tool_missing:cjpm`：找不到仓颉 SDK 的 `cjpm`。
 - `cpp_compile_timeout` / `cpp_run_timeout`：C++ 基线超时。
 - `cpp_compile_failed` / `cpp_baseline_invalid` / `cpp_baseline_mismatch`：C++ 基线本身失效。
   这时不能用 `case.json.expected` 冒充实际运行。
-- `build_failed`：生成的仓颉 target 构建失败，无法进入运行比较。
 - `build_timeout` / `run_timeout`：仓颉构建或运行超时。
+- `tool_error:cjpm_build`：启动 `cjpm` 本身出错（不是生成的仓颉代码编译错误）。
 - `declared_blocked:<reason>`：配对定义里显式声明无法判定。
 
-其中 `build_failed` 说明转换产物有问题，但验证器不能据此判定“行为不一致”，因此不计入 `failed`。
-转换质量问题应在 A 线的 S0/S1 指标里单独跟踪。
+以下属于可判定的转换失败，必须计入 `failed` 与失败率分母：
+
+- `build_failed`：生成的仓颉 target 构建失败，例如 `append` 不是成员、父类函数未 `open`。
+- `run_error`：生成的仓颉 target 无法执行。
+- `nonzero_exit` / `output_mismatch` / `output_and_exit_mismatch`：运行结果与 C++ 基线不一致。
+
+构建失败不是“无法判定”，而是“生成代码不可编译”，所以不能算 `blocked`。
 
 ## 5. 运行方式
 
@@ -101,68 +108,54 @@ python benchmark/run.py --mode convert --config benchmark/config.convert.json --
 
 1. C++ 基线通过。
 2. 仓颉 target 执行 `cjpm build` 失败：`'append' is not a member of class 'ArrayList<Int64>'`。
-3. 因为没有进入运行比较，该例是 `blocked`，原因 `build_failed`，不计入分母。
+3. 这是生成代码的编译错误，可判定为转换失败，因此该例是 `failed`，原因 `build_failed`，计入分母。
 
 ## 7. 当前基线（2026-12-03）
 
-### 7.1 离线夹具复算（旧 convert 产物，含 3 个已知失败）
+### 7.1 离线夹具复算（`convert-full` 20 例，2026-12-03）
 
 命令：
 
-```powershell
-python -m xdtranc.validation --cases benchmark/cases --run benchmark/fixtures/convert-full --out outputs/benchmark/validation-fixtures-full
+```bash
+bash scripts/ci/run-validation.sh --cxx <g++> --timeout 300
 ```
 
 | 状态 | 数量 |
 | --- | --- |
 | passed | 17 |
-| failed | 1 |
+| failed | 3 |
 | missing | 0 |
-| blocked | 2 |
+| blocked | 0 |
 | total | 20 |
 
-- 失败率分母：18
-- `test_failure_rate`：0.0556
+- 失败率分母：20
+- `test_failure_rate`：**0.15**
 - `formal_acceptance`：false
 
 失败明细：
 
 - `08_template_max`：`failed / output_mismatch`，期望 `7 2.5`，实际 `7 2.500000`。
-- `16_set_unique`：`blocked / build_failed`，`ArrayList.append` 不存在。
-- `17_shared_ptr_poly`：`blocked / build_failed`，基类函数缺少 `public open`。
+- `16_set_unique`：`failed / build_failed`，`ArrayList.append` 不是 Cangjie 1.0.6 成员。
+- `17_shared_ptr_poly`：`failed / build_failed`，父类 `id()` 未标 `open`，子类 `override` 非法。
 
-这组夹具刻意保留失败产物，用于回归验证“验证器能识别失败”，不是当前转换质量。
+**两个指标不要混写：**
 
-### 7.2 引擎更新后的全量真实联调
+| 指标 | 当前值 | 口径 |
+| --- | --- | --- |
+| P0-5 逐用例失败率 | `3 / 20 = 0.15` | `failed / (passed + failed)`，单位是“用例” |
+| PRD 的 15% | 未测（`null`） | S0 编译错误行占比，单位是“代码行” |
 
-命令：
+`0.15` 与 `15%` 只是数值巧合，不能写成“刚好达标”；S0 错误行占比需要 A 线提供真实 convert 报告后计算。
 
-```powershell
-python benchmark/run.py --mode convert --config benchmark/config.convert.json --validation --out outputs/benchmark/convert-full-joint
-```
+### 7.2 真实 A1/A3 联调
 
-结果：
+尚未开始，当前不填造 20/20：
 
-| 指标 | 结果 |
-| --- | --- |
-| C++ 自检 | 20/20 |
-| S0 `cjpm build` | 20/20 |
-| S1 stdout 一致 | 20/20 |
-| 配对 passed | 20 |
-| 配对 failed | 0 |
-| 配对 missing | 0 |
-| 配对 blocked | 0 |
-| 失败率分母 | 20 |
-| `test_failure_rate` | 0.0 |
+- A1 `tinyxml2-lib-convert` 仍待重跑/产出可用结果。
+- A3 `caravan` 来源待确认，保持 `missing`。
+- 本节等真实产物到位后再补，不把上面的离线夹具结果当作真实库联调。
 
-旧基线的三个失败已由引擎侧修复：
-
-- `08_template_max`：生成代码显式格式化为 `7 2.5`。
-- `16_set_unique`：改为手写插入排序去重，不再使用 `ArrayList.append`。
-- `17_shared_ptr_poly`：基类生成 `public open func id()`。
-
-`formal_acceptance` 仍为 `false`：这只说明 20 个 benchmark 样本的配对行为一致，
-不代表五库授权和课题方验收已经完成。
+`formal_acceptance` 仍为 `false`：离线夹具只验证验证器和判定口径，不代表五库授权或课题方验收完成。
 
 ## 8. 产物与边界
 

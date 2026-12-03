@@ -255,6 +255,18 @@ def _blocked(spec: CaseSpec, reason: str, *, cpp=None, cangjie=None, compared=No
     )
 
 
+def _failed(spec: CaseSpec, reason: str, *, cpp=None, cangjie=None, compared=None) -> CaseResult:
+    """A determinable conversion failure (not a missing tool or timeout)."""
+    return CaseResult(
+        case_id=spec.id,
+        status='failed',
+        reason=reason,
+        cpp=cpp or {},
+        cangjie=cangjie or {},
+        compared=compared or {},
+    )
+
+
 def evaluate(
     spec: CaseSpec,
     target: Path | None,
@@ -331,8 +343,10 @@ def evaluate(
     _rewrite_paths(cangjie_record['build'], build_dir, target)
     if built.timed_out:
         return _blocked(spec, 'build_timeout', cpp=cpp_record, cangjie=cangjie_record)
-    if built.error or built.returncode != 0:
-        return _blocked(spec, 'build_failed', cpp=cpp_record, cangjie=cangjie_record)
+    if built.error:
+        return _blocked(spec, 'tool_error:cjpm_build', cpp=cpp_record, cangjie=cangjie_record)
+    if built.returncode != 0:
+        return _failed(spec, 'build_failed', cpp=cpp_record, cangjie=cangjie_record)
     cangjie_record['built'] = True
 
     run_cmd = [cjpm, 'run']
@@ -344,7 +358,7 @@ def evaluate(
     if cj_ran.timed_out:
         return _blocked(spec, 'run_timeout', cpp=cpp_record, cangjie=cangjie_record)
     if cj_ran.error:
-        return _blocked(spec, 'run_error', cpp=cpp_record, cangjie=cangjie_record)
+        return _failed(spec, 'run_error', cpp=cpp_record, cangjie=cangjie_record)
 
     actual_cj = normalize(cj_ran.stdout)
     cangjie_record['stdout_normalized'] = actual_cj
