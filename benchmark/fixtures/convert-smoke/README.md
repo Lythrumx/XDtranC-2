@@ -17,4 +17,11 @@ _work/cases/<case>/report.json
 
 ## 工具链
 
-本机若没有 `clang++` 或 `cjpm`，这些用例会被标记为 `blocked`（工具缺失），而不是 `passed`。
+本机若没有 C++ 编译器或 `cjpm`，这些用例会被标记为 `blocked`（工具缺失），而不是 `passed`。
+
+## 本机验证结果（2026-12-03）
+
+- C++ 基线：MinGW-w64 g++ 16.2.0。LLVM clang++ 18.1.8 因缺少 MSVC 标准库头文件（`iostream` not found）未用于本次 smoke。
+- 仓颉：Cangjie SDK 1.0.6，`cjpm run`。
+- 结果：3/3 `passed`，`failed=0`，`test_failure_rate=0.0`，`formal_acceptance=false`。
+- 复现时通过 `--cxx` 和 `--cangjie-home` 指定本机工具链；工具路径不提交。
