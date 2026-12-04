@@ -10,6 +10,25 @@ except ImportError:
 EXTENSIONS = {'.cpp', '.cc', '.cxx', '.h', '.hpp', '.hxx'}
 IGNORE = {'.git', 'node_modules', 'build', '.deepworks', '__pycache__'}
 
+def ensure_cangjie_on_path():
+    """Make the installed Cangjie SDK visible to cjpm subprocesses."""
+    if shutil.which('cjpm') and shutil.which('cjc'):
+        return
+    root = Path(os.environ.get('CANGJIE_HOME') or r'D:\Cangjie\1.0.6\cangjie')
+    if not root.is_dir():
+        return
+    candidates = [
+        root / 'bin',
+        root / 'tools' / 'bin',
+        root / 'runtime' / 'lib' / 'windows_x86_64_cjnative',
+        root / 'lib' / 'windows_x86_64_cjnative',
+    ]
+    prefix = [str(p) for p in candidates if p.is_dir()]
+    if not prefix:
+        return
+    os.environ['CANGJIE_HOME'] = str(root)
+    os.environ['PATH'] = ';'.join(prefix + [os.environ.get('PATH', '')])
+
 def dump(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -599,6 +618,7 @@ def _run_repairs(output, target, report, config, approved, diagnostics):
 
 def run(root, output, config=None, mode='analyze', budget=12000,
         frontend='heuristic', compile_commands=None, clang=None):
+    ensure_cangjie_on_path()
     config = config or {}
     root, output = Path(root).resolve(), Path(output).resolve()
     if output == root or output.is_relative_to(root) or root.is_relative_to(output):
