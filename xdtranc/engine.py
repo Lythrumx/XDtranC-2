@@ -690,8 +690,13 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                      + '\n'.join(placement) + '\n'
                      + ffi_rule +
                      '仓颉语法约束：异常使用 error.message（Exception 没有 getMessage）；直接使用全局 println/eprintln，不要从 std.env 导入。'
-                     '标识符必须避开仓颉关键字（例如 quote、var、let、type、match、case、open、override、foreign、unsafe），'
-                     '冲突时使用 quoteChar 等后缀；abstract class 中的抽象方法只写签名，不要添加 abstract 修饰。')
+                     '标识符命名必须避开仓颉关键字（例如 quote、var、let、type、match、case、open、override、foreign、unsafe），'
+                     '冲突时使用 quoteChar 等后缀；但 open 作为成员修饰符表示可被子类 override，必须保留（如 public open func id()），'
+                     '不要因为 open 是关键字就省略该修饰符。abstract class 中的抽象方法只写签名，不要添加 abstract 修饰。'
+                     '集合 API 使用仓颉标准库：ArrayList 追加用 add（不是 append）；HashMap 用下标读写 map[key] 和 contains(key)，'
+                     '不要用 put 或 containsKey；HashSet 用 add/contains。'
+                     '浮点输出必须匹配 C++ std::cout 默认格式：最多 6 位有效数字并去掉尾随零，2.5 不能输出 2.500000；'
+                     '不要直接插值 Float64，先定义 func fmtFloat(v: Float64): String 去掉尾随零再插值；契约已定义 fmtFloat 时直接复用。')
             prompt = ('将 C++ 片段迁移为仓颉，包名 migration。保持语义，不使用占位实现。只返回 JSON {"code":"...","unsupported":[]}。'
                       '无法迁移时明确列出。输出将作为独立 .cj 文件。\n片段契约：\n' + rules +
                       '\n全局清单：' + context + '\n片段：' + json.dumps(chunk, ensure_ascii=False))
