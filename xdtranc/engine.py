@@ -533,6 +533,13 @@ def _extract_signatures(code, limit=30000):
             out.append(s[:160])
     return '\n'.join(out)[:limit]
 
+
+def _signature_drift(skeleton, generated):
+    """Return skeleton signature lines that disappeared or were rewritten."""
+    wanted = [line.strip() for line in _extract_signatures(skeleton).splitlines() if line.strip()]
+    produced = {re.sub(r'\s+', ' ', line.strip()) for line in generated.splitlines() if line.strip()}
+    return [line for line in wanted if re.sub(r'\s+', ' ', line) not in produced]
+
 def _allowed_files(target):
     return {p.relative_to(Path(target)).as_posix() for p in (Path(target)/'src').glob('*.cj')}
 
@@ -656,10 +663,17 @@ def _run_repairs(output, target, report, config, approved, diagnostics):
     return report
 
 def run(root, output, config=None, mode='analyze', budget=12000,
-        frontend='heuristic', compile_commands=None, clang=None):
+        frontend='heuristic', compile_commands=None, clang=None, fill_from=None):
     ensure_cangjie_on_path()
     config = config or {}
     root, output = Path(root).resolve(), Path(output).resolve()
+    fill_source = fill_from or config.get('fill_from')
+    fill_target = Path(fill_source).resolve() if fill_source else None
+    if fill_target is not None:
+        if (fill_target / 'target' / 'src').is_dir():
+            fill_target = fill_target / 'target'
+        if not (fill_target / 'src').is_dir():
+            raise ValueError(f'填实模式骨架目录缺少 src/: {fill_target}')
     if output == root or output.is_relative_to(root) or root.is_relative_to(output):
         raise ValueError('输入与输出目录必须相互独立，不能嵌套')
     if output.exists():
@@ -701,6 +715,12 @@ def run(root, output, config=None, mode='analyze', budget=12000,
     target = output/'target'; target.mkdir()
     (target/'src').mkdir()
     (target/'cjpm.toml').write_text('[package]\n  cjc-version = "1.0.0"\n  name = "migration"\n  description = "XDtranC generated project"\n  version = "0.1.0"\n  output-type = "executable"\n  src-dir = "src"\n',encoding='utf-8')
+    if fill_target is not None:
+        shutil.copytree(fill_target, target, dirs_exist_ok=True)
+        shutil.copytree(fill_target, output/'skeleton')
+        report['skeleton_source'] = str(fill_target)
+        report['snapshots'].append('skeleton')
+        report['fill'] = {'chunks': 0, 'filled': 0, 'signature_drift': 0, 'missing_skeleton': 0, 'todo_remaining': 0}
     report['limitations'].append('CJPM 配置为模板，需按实际 SDK 校验；多片段组合及测试迁移仍可能需要人工处理')
     contracts = [{'path':f['path'],'symbols':f.get('symbols',[]),'includes':f.get('includes',[])} for f in plan['files'] if f['kind']=='source']
     if plan.get('global_symbols'):
@@ -712,6 +732,9 @@ def run(root, output, config=None, mode='analyze', budget=12000,
         dump(output/'report.json', report); return report
     source_map=[]
     generated_sigs=[]
+    if fill_target is not None:
+        for skeleton_path in sorted((fill_target/'src').glob('*.cj')):
+            generated_sigs.append(_extract_signatures(skeleton_path.read_text(encoding='utf-8')))
     try:
         for chunk in plan['chunks']:
             if chunk.get('oversize'):
@@ -725,8 +748,31 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                 dump(output/'source-map.json', source_map)
                 continue
             contract = chunk.get('contract', {})
-            skeleton_mode = bool(config.get('skeleton_only'))
-            if skeleton_mode:
+            fill_mode = fill_target is not None
+            skeleton_mode = bool(config.get('skeleton_only')) and not fill_mode
+            name = f'src/chunk_{chunk["id"]:04d}.cj'
+            skeleton_code = None
+            if fill_mode:
+                skeleton_path = fill_target/name
+                if skeleton_path.is_file():
+                    skeleton_code = skeleton_path.read_text(encoding='utf-8')
+                else:
+                    report['fill']['missing_skeleton'] += 1
+                    report['unsupported'].append({
+                        'path': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                        'reason': 'fill_skeleton_missing: ' + name})
+                    source_map.append({'source': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                                       'target': name, 'mapping': 'fill-skeleton-missing'})
+                    dump(output/'source-map.json', source_map)
+                    continue
+            if fill_mode:
+                fill_rule = ('【填实模式】下面是已冻结的骨架文件。逐片段填实现：'
+                             '只把方法体中的 throw Exception("TODO") 替换为真实实现；'
+                             'package、imports、class/extend、字段、init、方法签名、返回类型、可见性必须逐行保留；'
+                             '禁止新增、删除、重命名或改写签名；返回完整文件，不要只返回方法体。\n'
+                             '骨架文件（签名契约）：\n```cangjie\n' + (skeleton_code or '')[:30000] + '\n```\n')
+                skeleton_rule = ''
+            elif skeleton_mode:
                 cname = (chunk.get('container') or {}).get('name')
                 if chunk.get('fragment') == 'skeleton':
                     skeleton_rule = ('【骨架模式】只生成 class ' + (cname or 'X') + ' 的声明、字段、init 和方法签名；'
@@ -737,12 +783,17 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                 else:
                     skeleton_rule = ('【骨架模式】只生成顶层类型声明、字段和方法签名；'
                                      '方法体统一 throw Exception("TODO")，不写业务逻辑。\n')
+                fill_rule = ''
             else:
                 skeleton_rule = ''
+                fill_rule = ''
             sig_block = ''
-            if skeleton_mode and generated_sigs:
+            if (skeleton_mode or fill_mode) and generated_sigs:
                 sig_block = '已生成类型签名（返回类型必须一致，禁止改变）：\n' + '\n'.join(generated_sigs)[:30000] + '\n'
             placement = []
+            if fill_mode:
+                placement.append('这是填实片段：完整保留骨架中的 package、class/extend、字段、构造和方法签名，'
+                                 '只替换 throw Exception("TODO") 的方法体；禁止用新签名覆盖骨架。')
             if chunk.get('scope'):
                 placement.append('本片段来自 C++ 命名空间 ' + '::'.join(chunk['scope']) +
                                  '；输出仍为 package migration，不要生成 C++ namespace 语法。')
@@ -775,15 +826,30 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                      '浮点输出必须匹配 C++ std::cout 默认格式：最多 6 位有效数字并去掉尾随零，2.5 不能输出 2.500000；'
                      '不要直接插值 Float64，先定义 func fmtFloat(v: Float64): String 去掉尾随零再插值；契约已定义 fmtFloat 时直接复用。'
                      '条件编译 @When[...] 只能用于顶层声明，禁止出现在函数体内；C++ 断言/调试宏改写为普通 if 检查或省略。'
-                     + skeleton_rule + sig_block)
+                     + fill_rule + skeleton_rule + sig_block)
             prompt = ('将 C++ 片段迁移为仓颉，包名 migration。'
-                      + ('只生成骨架，方法体一律 throw Exception("TODO")。' if skeleton_mode else '保持语义，不使用占位实现。')
+                      + ('只生成骨架，方法体一律 throw Exception("TODO")。' if skeleton_mode
+                         else ('在已冻结的骨架上填实，逐行保留签名，只替换 throw Exception("TODO")。' if fill_mode
+                               else '保持语义，不使用占位实现。'))
                       + '只返回 JSON {"code":"...","unsupported":[]}。'
                       '无法迁移时明确列出。输出将作为独立 .cj 文件。\n片段契约：\n' + rules +
                       '\n全局清单：' + context + '\n片段：' + json.dumps(chunk, ensure_ascii=False))
             result = provider(config,[{'role':'user','content':prompt}])
-            name = f'src/chunk_{chunk["id"]:04d}.cj'
             code = result['code']
+            if fill_mode:
+                report['fill']['chunks'] += 1
+                drift = _signature_drift(skeleton_code, code)
+                if drift:
+                    report['fill']['signature_drift'] += 1
+                    report['unsupported'].append({
+                        'path': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                        'reason': 'signature_drift: ' + '; '.join(drift[:5])[:300]})
+                    # 骨架签名是契约；生成结果改写签名时回退到骨架，避免静默破坏接口。
+                    code = skeleton_code
+                else:
+                    report['fill']['filled'] += 1
+                if 'throw Exception("TODO")' in code:
+                    report['fill']['todo_remaining'] += code.count('throw Exception("TODO")')
             if not re.sub(r'package\s+migration', '', code).strip():
                 report['unsupported'].append({
                     'path': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
@@ -887,6 +953,7 @@ def main():
     p.add_argument('--config'); p.add_argument('--budget',type=int,default=12000)
     p.add_argument('--frontend',choices=['auto','clang','heuristic'],default='auto')
     p.add_argument('--compile-commands'); p.add_argument('--clang')
+    p.add_argument('--fill-from', help='skeleton target dir (or its parent) for fill mode')
     args=p.parse_args()
     config=json.loads(Path(args.config).read_text(encoding='utf-8-sig')) if args.config else {}
     if args.mode in {'convert','repair'}:
@@ -900,7 +967,7 @@ def main():
     else:
         if not args.source or not args.output: p.error('analyze/convert 模式需要 source 和 output')
         result=run(args.source,args.output,config,args.mode,args.budget,
-                   args.frontend,args.compile_commands,args.clang)
+                   args.frontend,args.compile_commands,args.clang,fill_from=args.fill_from)
     print(json.dumps(result,ensure_ascii=False,indent=2))
     return 1 if result.get('status') in {'blocked','failed'} else 0
 
