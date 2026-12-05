@@ -7,6 +7,7 @@
   "approval_ref": "config/approvals/tinyxml2.json",
   "license": "zlib",
   "formal_acceptance": false,
+  "skeleton_only": true,
   "approve_source_upload": true,
   "approve_commands": true,
   "approve_repairs": false,

@@ -214,6 +214,10 @@ def _parse_units(lines, base_line, scope, budget, warnings, units):
             start = base_line + start_index
             end = base_line + index
             clean = _clean(text)
+            if re.match(r'(?:class|struct|union)\s+[\w:]+\s*;$', clean.strip()):
+                start_index = None
+                index += 1
+                continue
             head = clean.lstrip()
             meta = _unit_meta(text)
             namespace = re.match(r'(?:inline\s+)?namespace(?:\s+(\w+))?\s*\{', head)
@@ -521,6 +525,14 @@ def _error_line_ratio(diagnostics, target_lines):
     lines = {d['line'] for d in diagnostics if d.get('severity') == 'error' and d.get('line')}
     return round(len(lines) / target_lines, 4) if target_lines else None
 
+def _extract_signatures(code, limit=30000):
+    out = []
+    for line in code.splitlines():
+        s = line.strip()
+        if re.match(r'(public|protected|internal|private)?\s*(open\s+)?(static\s+)?(class|struct|enum|interface|extend|func|var|let|init)\b', s):
+            out.append(s[:160])
+    return '\n'.join(out)[:limit]
+
 def _allowed_files(target):
     return {p.relative_to(Path(target)).as_posix() for p in (Path(target)/'src').glob('*.cj')}
 
@@ -699,6 +711,7 @@ def run(root, output, config=None, mode='analyze', budget=12000,
         report.update(status='blocked',reason=f'全局依赖上下文 {len(context)} 字符超过预算 {context_limit}，需要缩小项目范围')
         dump(output/'report.json', report); return report
     source_map=[]
+    generated_sigs=[]
     try:
         for chunk in plan['chunks']:
             if chunk.get('oversize'):
@@ -712,6 +725,23 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                 dump(output/'source-map.json', source_map)
                 continue
             contract = chunk.get('contract', {})
+            skeleton_mode = bool(config.get('skeleton_only'))
+            if skeleton_mode:
+                cname = (chunk.get('container') or {}).get('name')
+                if chunk.get('fragment') == 'skeleton':
+                    skeleton_rule = ('【骨架模式】只生成 class ' + (cname or 'X') + ' 的声明、字段、init 和方法签名；'
+                                     '不要生成 extend；方法体统一 throw Exception("TODO")。\n')
+                elif cname:
+                    skeleton_rule = ('【骨架模式】只生成 extend ' + cname + ' { ... }，只含方法签名；'
+                                     '不要生成 class、字段、init 或继承声明；方法体统一 throw Exception("TODO")。\n')
+                else:
+                    skeleton_rule = ('【骨架模式】只生成顶层类型声明、字段和方法签名；'
+                                     '方法体统一 throw Exception("TODO")，不写业务逻辑。\n')
+            else:
+                skeleton_rule = ''
+            sig_block = ''
+            if skeleton_mode and generated_sigs:
+                sig_block = '已生成类型签名（返回类型必须一致，禁止改变）：\n' + '\n'.join(generated_sigs)[:30000] + '\n'
             placement = []
             if chunk.get('scope'):
                 placement.append('本片段来自 C++ 命名空间 ' + '::'.join(chunk['scope']) +
@@ -744,8 +774,11 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                      '不要用 put 或 containsKey；HashSet 用 add/contains。'
                      '浮点输出必须匹配 C++ std::cout 默认格式：最多 6 位有效数字并去掉尾随零，2.5 不能输出 2.500000；'
                      '不要直接插值 Float64，先定义 func fmtFloat(v: Float64): String 去掉尾随零再插值；契约已定义 fmtFloat 时直接复用。'
-                     '条件编译 @When[...] 只能用于顶层声明，禁止出现在函数体内；C++ 断言/调试宏改写为普通 if 检查或省略。')
-            prompt = ('将 C++ 片段迁移为仓颉，包名 migration。保持语义，不使用占位实现。只返回 JSON {"code":"...","unsupported":[]}。'
+                     '条件编译 @When[...] 只能用于顶层声明，禁止出现在函数体内；C++ 断言/调试宏改写为普通 if 检查或省略。'
+                     + skeleton_rule + sig_block)
+            prompt = ('将 C++ 片段迁移为仓颉，包名 migration。'
+                      + ('只生成骨架，方法体一律 throw Exception("TODO")。' if skeleton_mode else '保持语义，不使用占位实现。')
+                      + '只返回 JSON {"code":"...","unsupported":[]}。'
                       '无法迁移时明确列出。输出将作为独立 .cj 文件。\n片段契约：\n' + rules +
                       '\n全局清单：' + context + '\n片段：' + json.dumps(chunk, ensure_ascii=False))
             result = provider(config,[{'role':'user','content':prompt}])
@@ -758,6 +791,7 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                 code = ('package migration\n\n// XDTRANCC_EMPTY_CHUNK: '
                         + chunk['path'] + ':' + str(chunk['start']) + '-' + str(chunk['end']) + '\n')
             (target/name).write_text(code,encoding='utf-8')
+            generated_sigs.append(_extract_signatures(code))
             source_map.append({'source':chunk['path'],'start':chunk['start'],'end':chunk['end'],'target':name,'mapping':'chunk-level'})
             report['unsupported'].extend(result['unsupported'])
             dump(output/'source-map.json',source_map)
