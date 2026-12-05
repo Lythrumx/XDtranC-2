@@ -877,11 +877,49 @@ def _enforce_approval(config, config_path):
         sys.stderr.write(proc.stderr or '')
         raise SystemExit(2)
 
+def fill_output(target, config=None):
+    ensure_cangjie_on_path()
+    config = config or {}
+    target = Path(target).resolve(strict=True)
+    plan_path = target/'plan.json'
+    if not plan_path.exists():
+        plan_path = target.parent/'plan.json'
+    plan = json.loads(plan_path.read_text(encoding='utf-8'))
+    plan_dir = plan_path.parent
+    target = plan_dir/'target' if (plan_dir/'target').is_dir() else target
+    done, skipped = [], []
+    for chunk in plan['chunks']:
+        name = f"src/chunk_{chunk['id']:04d}.cj"
+        path = target/name
+        if not path.exists():
+            skipped.append(name)
+            continue
+        skeleton = path.read_text(encoding='utf-8')
+        if 'throw Exception("TODO")' not in skeleton:
+            continue
+        source = chunk.get('text', '')[:20000]
+        prompt = ('把下面仓颉骨架中的所有 throw Exception("TODO") 替换为真实实现。'
+                  '必须保持类型名、字段、方法签名、继承完全不变，只填函数体。'
+                  '只返回 JSON {"code":"...","unsupported":[]}。\n'
+                  'C++ 原片段：\n' + source + '\n仓颉骨架：\n' + skeleton)
+        try:
+            result = provider(config, [{'role':'user','content':prompt}])
+        except Exception:
+            skipped.append(name)
+            continue
+        code = result.get('code') or ''
+        if not re.sub(r'package\s+migration', '', code).strip():
+            skipped.append(name)
+            continue
+        path.write_text(code, encoding='utf-8')
+        done.append(name)
+    return {'mode':'fill', 'filled':len(done), 'skipped':skipped, 'files':done}
+
 def main():
     p=argparse.ArgumentParser(description='C++ → 仓颉原型')
     p.add_argument('source', nargs='?')
     p.add_argument('output', nargs='?')
-    p.add_argument('--mode',choices=['analyze','convert','repair','rollback'],default='analyze')
+    p.add_argument('--mode',choices=['analyze','convert','repair','rollback','fill'],default='analyze')
     p.add_argument('--target')
     p.add_argument('--snapshot',default='S0')
     p.add_argument('--config'); p.add_argument('--budget',type=int,default=12000)
@@ -889,11 +927,14 @@ def main():
     p.add_argument('--compile-commands'); p.add_argument('--clang')
     args=p.parse_args()
     config=json.loads(Path(args.config).read_text(encoding='utf-8-sig')) if args.config else {}
-    if args.mode in {'convert','repair'}:
+    if args.mode in {'convert','repair','fill'}:
         _enforce_approval(config,args.config)
     if args.mode == 'repair':
         if not args.target: p.error('repair 模式需要 --target')
         result=repair_output(args.target,config)
+    elif args.mode == 'fill':
+        if not args.target: p.error('fill 模式需要 --target')
+        result=fill_output(args.target,config)
     elif args.mode == 'rollback':
         if not args.target: p.error('rollback 模式需要 --target')
         result=restore_snapshot(args.target,args.snapshot)
