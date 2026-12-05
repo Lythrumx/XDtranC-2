@@ -557,12 +557,26 @@ def _repair_round(output, target, diagnostics, config, approved):
     sources = {n: (Path(target)/n).read_text(encoding='utf-8') for n in chosen}
     if sum(len(v) for v in sources.values()) > 60000:
         return {'status':'blocked', 'reason':'自动修复上下文超过 60000 字符，转人工'}
+    sigs = []
+    for n in sorted(allowed):
+        if n in sources:
+            continue
+        try:
+            text = (Path(target)/n).read_text(encoding='utf-8')
+        except OSError:
+            continue
+        for line in text.splitlines():
+            s = line.strip()
+            if re.match(r'(public|protected|internal|private)?\s*(open\s+)?(static\s+)?(class|struct|enum|interface|extend|func|var|let|init)\b', s):
+                sigs.append(n + ': ' + s[:160])
+    sigs = '\n'.join(sigs)[:30000]
     round_no = _next_repair_round(output)
     repair_dir = Path(output)/f'repair-{round_no}'
     prompt = ('修复仓颉编译错误。只返回 JSON {"files":{"src/chunk_0001.cj":"完整替换文件"},"unsupported":[]}。\n'
               '只修改必要文件，不要新增文件，不要修改 cjpm.toml，不要改变业务语义。\n'
               '诊断（已去重）：' + json.dumps([{k:d.get(k) for k in ('file','line','column','category','message','context')} for d in errors][:20], ensure_ascii=False) + '\n'
-              '当前源码：' + json.dumps(sources, ensure_ascii=False))
+              '当前源码：' + json.dumps(sources, ensure_ascii=False) + '\n'
+              '其它文件现有签名（只读参考，缺方法时可修改对应文件）：\n' + sigs)
     try:
         result = provider(config, [{'role':'user','content':prompt}], schema='files')
         files = _validate_patch(result, target)
