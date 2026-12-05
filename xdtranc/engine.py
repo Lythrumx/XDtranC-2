@@ -380,7 +380,7 @@ def provider(config, messages, schema='code'):
     key = os.environ.get(config.get('api_key_env','XDTRANC_API_KEY'))
     if not key:
         raise ValueError('缺少模型 API Key 环境变量')
-    body = json.dumps({'model': config['model'], 'messages': messages, 'temperature': 0, 'max_tokens': config.get('max_output_tokens',4096)}).encode()
+    body = json.dumps({'model': config['model'], 'messages': messages, 'temperature': 0, 'max_tokens': config.get('max_output_tokens',32768)}).encode()
     req = urllib.request.Request(url, data=body, headers={'Content-Type':'application/json', 'Authorization':'Bearer '+key})
     # Do not follow redirects carrying source or credentials.
     class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -534,11 +534,57 @@ def _extract_signatures(code, limit=30000):
     return '\n'.join(out)[:limit]
 
 
-def _signature_drift(skeleton, generated):
-    """Return skeleton signature lines that disappeared or were rewritten."""
-    wanted = [line.strip() for line in _extract_signatures(skeleton).splitlines() if line.strip()]
-    produced = {re.sub(r'\s+', ' ', line.strip()) for line in generated.splitlines() if line.strip()}
-    return [line for line in wanted if re.sub(r'\s+', ' ', line) not in produced]
+def _param_count(params):
+    depth, count, has_value = 0, 0, False
+    for char in params:
+        if char in '(<[':
+            depth += 1
+        elif char in ')>]':
+            depth = max(0, depth - 1)
+        elif char == ',' and depth == 0:
+            count += 1
+        elif not char.isspace():
+            has_value = True
+    return count + 1 if has_value else 0
+
+
+def _api_signature_keys(code):
+    """Public method identity: (name, parameter count).
+
+    Deliberately ignores return type, parameter names/types, fields and private
+    helpers.  The generated file can be reformatted and private helpers can be
+    dropped without being reported as an interface drift.
+    """
+    found = []
+    pattern = re.compile(
+        r'^(?:public\s+)?(?:open\s+)?(?:static\s+)?(?:override\s+)?'
+        r'(?P<kind>func|init)\s*(?P<name>[A-Za-z_]\w*)?\s*\((?P<params>[^)]*)\)'
+    )
+    for line in code.splitlines():
+        text = line.strip()
+        if re.match(r'(?:private|internal)\b', text):
+            continue
+        match = pattern.match(text)
+        if not match:
+            continue
+        found.append(((match.group('name') or 'init'), _param_count(match.group('params'))))
+    return found
+
+
+def _signature_drift(skeleton, generated, mode='api'):
+    """Return interface drift descriptions.
+
+    ``strict`` keeps the old line-exact check.  ``api`` is the fill-mode
+    default: public function name + parameter count must survive, while return
+    types, parameter names/types, fields and private helpers may be rewritten.
+    """
+    if mode == 'strict':
+        wanted = [line.strip() for line in _extract_signatures(skeleton).splitlines() if line.strip()]
+        produced = {re.sub(r'\s+', ' ', line.strip()) for line in generated.splitlines() if line.strip()}
+        return [line for line in wanted if re.sub(r'\s+', ' ', line) not in produced]
+    wanted = _api_signature_keys(skeleton)
+    produced = set(_api_signature_keys(generated))
+    return [f'{name}/{count}' for name, count in wanted if (name, count) not in produced]
 
 def _allowed_files(target):
     return {p.relative_to(Path(target)).as_posix() for p in (Path(target)/'src').glob('*.cj')}
@@ -674,11 +720,23 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             fill_target = fill_target / 'target'
         if not (fill_target / 'src').is_dir():
             raise ValueError(f'填实模式骨架目录缺少 src/: {fill_target}')
+    # Skeleton generation and fill must use the same chunk budget (e.g. 8000)
+    # so a single model rewrite cannot drop methods from a large class.
+    budget = int(config.get('chunk_budget') or budget)
     if output == root or output.is_relative_to(root) or root.is_relative_to(output):
         raise ValueError('输入与输出目录必须相互独立，不能嵌套')
     if output.exists():
         raise ValueError('输出目录已存在；请使用新的运行目录，保留历史记录')
     plan = inspect_project(root,budget)
+    if fill_target is not None:
+        expected = {f'chunk_{chunk["id"]:04d}.cj' for chunk in plan['chunks']}
+        present = {path.name for path in (fill_target/'src').glob('*.cj')}
+        missing = sorted(expected - present)
+        if missing:
+            raise ValueError(
+                '骨架与当前 chunk 计划不一致，缺少 ' + ', '.join(missing[:8]) +
+                (' ...' if len(missing) > 8 else '') +
+                '；请用相同 chunk_budget 重新生成骨架')
     output.mkdir(parents=True)
     if frontend != 'heuristic':
         try:
@@ -838,7 +896,7 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             code = result['code']
             if fill_mode:
                 report['fill']['chunks'] += 1
-                drift = _signature_drift(skeleton_code, code)
+                drift = _signature_drift(skeleton_code, code, config.get('signature_check', 'api'))
                 if drift:
                     report['fill']['signature_drift'] += 1
                     report['unsupported'].append({
