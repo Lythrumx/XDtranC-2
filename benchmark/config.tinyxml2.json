@@ -12,6 +12,7 @@
   "approve_repairs": false,
   "max_output_tokens": 16384,
   "max_context_chars": 80000,
+  "max_chunks": 300,
   "repair_rounds": 0,
   "compile_argv": ["cjpm", "build"],
   "test_argv": ["cjpm", "run"]

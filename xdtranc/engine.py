@@ -232,7 +232,7 @@ def _parse_units(lines, base_line, scope, budget, warnings, units):
                 elif text.strip():
                     units.append({'start': start, 'end': end, 'text': text,
                                   'meta': _qualify(_unit_meta(text), scope)})
-            elif class_match and len(text) > budget:
+            elif class_match and len(text) > min(budget, 4000):
                 units.extend(_split_class(text, start, end, scope, budget, warnings))
             else:
                 meta = _qualify(_unit_meta(text), scope)
@@ -279,10 +279,21 @@ def _add_chunks(rel, text, budget, chunks, warnings):
         if any(u['meta']['name'] == 'main' for u in current): chunk['entry'] = True
         chunk['ffi'] = detect_c_runtime(chunk['text'])
         chunks.append(chunk); current, size, group = [], 0, None
+    def standalone_type(unit):
+        meta = unit['meta']
+        return (meta.get('kind') in ('class', 'struct', 'union', 'enum')
+                and not meta.get('container') and not meta.get('owner')
+                and not unit.get('fragment'))
+
     for unit in units:
         if unit.get('incomplete'):
             warnings.append(f'{rel}:{unit["start"]}-{unit["end"]} 文件结尾声明不完整')
         key = unit_group(unit)
+        if standalone_type(unit):
+            emit()
+            current, size, group = [unit], len(unit['text']), key
+            emit()
+            continue
         if current and (group != key or size + len(unit['text']) > budget):
             emit()
         if not current: group = key
@@ -541,7 +552,9 @@ def _next_repair_round(output):
 def _repair_round(output, target, diagnostics, config, approved):
     errors = [d for d in diagnostics if d.get('severity') == 'error']
     allowed = _allowed_files(target)
-    sources = {n: (Path(target)/n).read_text(encoding='utf-8') for n in sorted(allowed)}
+    referenced = {Path(d.get('file', '')).as_posix() for d in errors if d.get('file')}
+    chosen = sorted(n for n in allowed if n in referenced) or sorted(allowed)
+    sources = {n: (Path(target)/n).read_text(encoding='utf-8') for n in chosen}
     if sum(len(v) for v in sources.values()) > 60000:
         return {'status':'blocked', 'reason':'自动修复上下文超过 60000 字符，转人工'}
     round_no = _next_repair_round(output)
@@ -716,13 +729,21 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                      '集合 API 使用仓颉标准库：ArrayList 追加用 add（不是 append）；HashMap 用下标读写 map[key] 和 contains(key)，'
                      '不要用 put 或 containsKey；HashSet 用 add/contains。'
                      '浮点输出必须匹配 C++ std::cout 默认格式：最多 6 位有效数字并去掉尾随零，2.5 不能输出 2.500000；'
-                     '不要直接插值 Float64，先定义 func fmtFloat(v: Float64): String 去掉尾随零再插值；契约已定义 fmtFloat 时直接复用。')
+                     '不要直接插值 Float64，先定义 func fmtFloat(v: Float64): String 去掉尾随零再插值；契约已定义 fmtFloat 时直接复用。'
+                     '条件编译 @When[...] 只能用于顶层声明，禁止出现在函数体内；C++ 断言/调试宏改写为普通 if 检查或省略。')
             prompt = ('将 C++ 片段迁移为仓颉，包名 migration。保持语义，不使用占位实现。只返回 JSON {"code":"...","unsupported":[]}。'
                       '无法迁移时明确列出。输出将作为独立 .cj 文件。\n片段契约：\n' + rules +
                       '\n全局清单：' + context + '\n片段：' + json.dumps(chunk, ensure_ascii=False))
             result = provider(config,[{'role':'user','content':prompt}])
             name = f'src/chunk_{chunk["id"]:04d}.cj'
-            (target/name).write_text(result['code'],encoding='utf-8')
+            code = result['code']
+            if not re.sub(r'package\s+migration', '', code).strip():
+                report['unsupported'].append({
+                    'path': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                    'reason': '模型返回空实现'})
+                code = ('package migration\n\n// XDTRANCC_EMPTY_CHUNK: '
+                        + chunk['path'] + ':' + str(chunk['start']) + '-' + str(chunk['end']) + '\n')
+            (target/name).write_text(code,encoding='utf-8')
             source_map.append({'source':chunk['path'],'start':chunk['start'],'end':chunk['end'],'target':name,'mapping':'chunk-level'})
             report['unsupported'].extend(result['unsupported'])
             dump(output/'source-map.json',source_map)
@@ -751,6 +772,7 @@ def run(root, output, config=None, mode='analyze', budget=12000,
     return report
 
 def repair_output(output, config=None):
+    ensure_cangjie_on_path()
     config = config or {}
     output = Path(output).resolve(strict=True)
     target = output/'target'
