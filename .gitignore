@@ -52,3 +52,6 @@ outputs/real-convert/tinyxml2-*/
 
 # ---- cart 真实库拆分预演中间产物（本地，不上传）----
 outputs/real-convert/cart-split-demo*/
+# 例外：工作台默认样例 cart 依赖 cart-split-demo3，必须随仓库提供，保证干净克隆可离线演示
+!outputs/real-convert/cart-split-demo3/
+!outputs/real-convert/cart-split-demo3/**

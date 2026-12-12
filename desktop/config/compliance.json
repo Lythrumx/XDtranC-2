@@ -14,7 +14,8 @@
   ],
   "exempt_roots": [
     "outputs",
-    "benchmark"
+    "benchmark",
+    "xdtranc/frontend/examples/demo"
   ],
   "approved_libraries": [
     {

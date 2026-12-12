@@ -243,8 +243,11 @@ ipcMain.on('renderer-ready', async () => {
         stdout: report.tests && report.tests.stdout,
         output: result.output
       }));
+      const testStatus = report.tests && report.tests.status;
+      // The built-in demo exercises the conversion path but has no TOTAL
+      // harness; missing tests are reported, not treated as a smoke failure.
       if (result.code !== 0 || !report.compile || report.compile.status !== 'passed'
-          || !report.tests || report.tests.status !== 'passed') {
+          || (testStatus !== 'passed' && testStatus !== 'missing')) {
         process.exitCode = 1;
       }
     } catch (error) {

@@ -1,0 +1,30 @@
+[
+  {
+    "source": "cart.cpp",
+    "start": 9,
+    "end": 12,
+    "target": "src/chunk_0001.cj",
+    "mapping": "chunk-level"
+  },
+  {
+    "source": "cart.cpp",
+    "start": 14,
+    "end": 86,
+    "target": "src/chunk_0002.cj",
+    "mapping": "chunk-level"
+  },
+  {
+    "source": "cart.cpp",
+    "start": 16,
+    "end": 78,
+    "target": "src/chunk_0003.cj",
+    "mapping": "chunk-level"
+  },
+  {
+    "source": "cart.cpp",
+    "start": 88,
+    "end": 206,
+    "target": "src/chunk_0004.cj",
+    "mapping": "chunk-level"
+  }
+]

@@ -1,0 +1,113 @@
+{
+  "schema": "xdtranc.project-model/1",
+  "generated_at": "2026-12-12T10:46:47.781215+00:00",
+  "root": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\outputs\\cart-cpp-test\\input",
+  "frontend": {
+    "name": "heuristic",
+    "version": null,
+    "clang": null,
+    "fallback": true,
+    "reason": "compile_commands.json not found"
+  },
+  "compile_commands": null,
+  "translation_units": [],
+  "files": [
+    {
+      "path": "cart.cpp",
+      "kind": "source",
+      "includes": [
+        "algorithm",
+        "functional",
+        "iostream",
+        "map",
+        "stdexcept",
+        "string",
+        "vector"
+      ],
+      "lines": 206,
+      "bytes": 7068
+    }
+  ],
+  "symbols": [
+    {
+      "id": "record:Product",
+      "kind": "record",
+      "kind_group": "record",
+      "name": "Product",
+      "qualified_name": "Product",
+      "file": "cart.cpp",
+      "line": null,
+      "declarations": [
+        {
+          "file": "cart.cpp",
+          "line": null
+        }
+      ],
+      "complete": false
+    },
+    {
+      "id": "record:Cart",
+      "kind": "record",
+      "kind_group": "record",
+      "name": "Cart",
+      "qualified_name": "Cart",
+      "file": "cart.cpp",
+      "line": null,
+      "declarations": [
+        {
+          "file": "cart.cpp",
+          "line": null
+        }
+      ],
+      "complete": false
+    },
+    {
+      "id": "record:Item",
+      "kind": "record",
+      "kind_group": "record",
+      "name": "Item",
+      "qualified_name": "Item",
+      "file": "cart.cpp",
+      "line": null,
+      "declarations": [
+        {
+          "file": "cart.cpp",
+          "line": null
+        }
+      ],
+      "complete": false
+    }
+  ],
+  "types": [
+    {
+      "name": "Product",
+      "kind": "record"
+    },
+    {
+      "name": "Cart",
+      "kind": "record"
+    },
+    {
+      "name": "Item",
+      "kind": "record"
+    }
+  ],
+  "dependencies": [],
+  "diagnostics": [],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按命名空间和类边界切分；内联方法进入 extend 片段，类骨架保留字段/构造/声明",
+    "C 运行时只做边界分类，不伪造 FFI；va_list、snprintf、FILE* 等必须显式处理",
+    "非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收",
+    "Heuristic fallback: compile_commands.json not found",
+    "Fallback 模型没有类型、调用关系和跨文件签名，仅用于保持流程可用。"
+  ],
+  "stats": {
+    "translation_units": 0,
+    "files": 1,
+    "symbols": 3,
+    "types": 3,
+    "dependencies": 0,
+    "unresolved_edges": 0
+  }
+}

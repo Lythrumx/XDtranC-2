@@ -41,6 +41,17 @@
         "to": "xdtranc/c_runtime.py"
       },
       {
+        "from": "../xdtranc/__init__.py",
+        "to": "xdtranc/__init__.py"
+      },
+      {
+        "from": "../xdtranc/validation",
+        "to": "xdtranc/validation",
+        "filter": [
+          "**/*.py"
+        ]
+      },
+      {
         "from": "../xdtranc/frontend",
         "to": "xdtranc/frontend",
         "filter": [
