@@ -155,6 +155,19 @@ python benchmark/run.py --mode convert --config benchmark/config.convert.json --
 | 失败率分母 | 20 |
 | `test_failure_rate` | 0.0 |
 
+### 7.3 2026-12-12 当前复跑
+
+命令：
+
+```powershell
+python benchmark/run.py --mode convert --config benchmark/config.convert.json --out outputs/benchmark/convert-current --timeout 300
+python -m xdtranc.validation --cases benchmark/cases --run outputs/benchmark/convert-current --out outputs/benchmark/convert-current --timeout 300
+```
+
+结果：C++ 20/20、S0 20/20、S1 20/20；四态为 **20 passed / 0 failed / 0 missing / 0 blocked**，`test_failure_rate=0.0`，`formal_acceptance=false`（微基准不是五库正式验收）。
+
+证据：[summary.md](../outputs/benchmark/convert-current/summary.md)、[validation-report.md](../outputs/benchmark/convert-current/validation-report.md)。
+
 旧基线的三个失败已由引擎侧修复：
 
 - `08_template_max`：生成代码显式格式化为 `7 2.5`。

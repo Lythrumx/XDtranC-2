@@ -38,7 +38,7 @@ npm.cmd --prefix desktop install
 npm.cmd --prefix desktop start
 ```
 
-工作台默认加载 `outputs/real-convert/cart-contract2` 的已验证报告，离线也能演示。
+工作台默认加载 `outputs/real-convert/cart-split-demo3` 的已验证报告，离线也能演示。
 
 ### 命令行
 

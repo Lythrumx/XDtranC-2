@@ -35,54 +35,59 @@ B1 ──> B5
 
 ## 2. B3：五库授权与合规审计（2.5 人天，第一优先）
 
+> 进展（2026-12-12）：配置、判定模块、审计、桌面入口门禁、引擎层 `allowed_source_roots`、库级 `library.py` 门禁、单测、文档已落地。
+> 仍待外部输入：课题方五库名单与审批 ID；B1/B2 的库级 S1 runner 接入。
+> 已完成部分见 `docs/compliance.md` 与 `outputs/audit/source-upload.jsonl`。
+
 ### B3-1 授权名单确认 `[P0]`（0.25）
 
-- [ ] 从 PRD / 课题方材料整理五库候选：`tinyxml2`、`caravan`、`annoy`、`meshoptimizer`、`clop`/`clifx`/`lector`/`kvstore-cpp`/`trojan` 中按课题方口径确认。
-- [ ] 产出 `docs/compliance.md` 的「名单确认表」：库名、用途、授权状态（`APPROVED` / `PENDING` / `REJECTED`）、审批人、审批 ID、日期。
+- [x] 从 PRD / 课题方材料整理五库候选：`tinyxml2`、`caravan`、`annoy`、`meshoptimizer`、`clop`/`clifx`/`lector`/`kvstore-cpp`/`trojan` 中按课题方口径确认。
+- [x] 产出 `docs/compliance.md` 的「名单确认表」：库名、用途、授权状态（`APPROVED` / `PENDING` / `REJECTED`）、审批人、审批 ID、日期。
 - [ ] 给课题方发一份确认请求（模板写进文档附录），明确回复截止时间（建议第 1 周周三）。
-- [ ] 未回复的库一律 `PENDING`，不得推断为已授权。
+- [x] 未回复的库一律 `PENDING`，不得推断为已授权。
 
 验收：文档里每个库都有状态，没有空白格；`PENDING` 的库在后续任务里不能标「正式验收」。
 
 ### B3-2 合规配置（0.5）
 
-- [ ] 新增 `desktop/config/compliance.json`（字段见提示词 8.1），不改 `desktop/config/convert.json`。
-- [ ] `allowed_source_roots` 先只放已确认库；`deny_globs` 覆盖 `.env`、`*.pem`、`*.key`、`id_rsa*`。
-- [ ] `approved_libraries[].approval_id` 未确认时写 `PENDING`，`approved_by` / `approved_at` 留空。
-- [ ] 写一个只读校验函数（放 `xdtranc/validation/compliance.py`）：加载配置、规范化路径、判断是否在允许根内、返回 `(allowed, reason)`。
+- [x] 新增 `desktop/config/compliance.json`（字段见提示词 8.1），不改 `desktop/config/convert.json`。
+- [x] `allowed_source_roots` 先只放已确认库；`deny_globs` 覆盖 `.env`、`*.pem`、`*.key`、`id_rsa*`。
+- [x] `approved_libraries[].approval_id` 未确认时写 `PENDING`，`approved_by` / `approved_at` 留空。
+- [x] 写一个只读校验函数（放 `xdtranc/validation/compliance.py`）：加载配置、规范化路径、判断是否在允许根内、返回 `(allowed, reason)`。
 
 验收：单测覆盖「在根内 / 在根外 / 路径穿越 `../` / 大小写差异」四种情况。
 
 ### B3-3 上传白名单门禁（0.75）
 
-- [ ] `desktop/main.js` 的 `run-engine`：`source` 解析后必须落在 `allowed_source_roots` 内，否则抛错并写 `upload_denied` 审计。
-- [ ] `xdtranc/validation/library.py`：库 id 必须在 `approved_libraries` 且 `approval_id != "PENDING"`。
-- [ ] 给 A 线提接口请求（提示词 8.2），在 PR 描述里单列，不自己改 `engine.py`。
-- [ ] 门禁失败的错误信息只含相对路径与库 id，不含源码。
+- [x] `desktop/main.js` 的 `run-engine`：`source` 解析后必须落在 `allowed_source_roots` 内，否则抛错并写 `upload_denied` 审计。
+- [x] `xdtranc/validation/library.py`：库 id 必须在 `approved_libraries` 且 `approval_id != "PENDING"`；库级 S1 runner 仍待 B1/B2 接入。
+- [x] 给 A 线提接口请求（提示词 8.2），在 PR 描述里单列，不自己改 `engine.py`。
+- [x] 引擎层 `provider()` 已支持 `allowed_source_roots` 并接入 chunk 路径校验。
+- [x] 门禁失败的错误信息只含相对路径与库 id，不含源码。
 
 验收：未授权库发起一次运行 → 被拒绝；`outputs/audit/source-upload.jsonl` 有 `upload_denied` 且 reason 明确。
 
 ### B3-4 脱敏规则（0.5）
 
-- [ ] 定义报告/日志脱敏口径：只写相对路径、文件 hash、符号计数；不写源码片段、完整绝对路径、密钥。
+- [x] 定义报告/日志脱敏口径：只写相对路径、文件 hash、符号计数；不写源码片段、完整绝对路径、密钥。
 - [ ] `validation/report.py` 输出前过滤：`source_root` 只保留根标签（如 `real-projects/tinyxml2`），不写用户目录。
-- [ ] `docs/compliance.md` 写明「哪些字段允许出仓、哪些只能本地保留」。
+- [x] `docs/compliance.md` 写明「哪些字段允许出仓、哪些只能本地保留」。
 
 验收：随机抽一份报告，`grep` 用户目录路径、`.env` 值、源码行内容均为 0 命中。
 
 ### B3-5 审计日志（0.5）
 
-- [ ] 新增 `xdtranc/validation/audit.py`：`append_event(path, event, **fields)`，JSONL，字段固定（提示词 8.1）。
-- [ ] 事件覆盖：`upload_allowed`、`upload_denied`、`run_start`、`run_end`。
-- [ ] 写入前做字段白名单，未知字段丢弃，防止源码内容混入。
-- [ ] `config_sha256` 记录合规配置指纹，便于复算「当时用的是哪版名单」。
+- [x] 新增 `xdtranc/validation/audit.py`：`append_event(path, event, **fields)`，JSONL，字段固定（提示词 8.1）。
+- [ ] 事件覆盖：`upload_allowed`、`upload_denied`、`run_start`、`run_end`（前两个已接，后两个待 B5 运行生命周期接入）。
+- [x] 写入前做字段白名单，未知字段丢弃，防止源码内容混入。
+- [x] `config_sha256` 记录合规配置指纹，便于复算「当时用的是哪版名单」。
 
 验收：连续跑两次，JSONL 行数与事件数一致；字段集合与文档一致；无源码内容。
 
 ### B3-6 合规文档与测试（0.5→已含在上述）
 
-- [ ] `docs/compliance.md` 定稿：五库表、Provider 出站策略、保留期限、审计字段、复算方法。
-- [ ] 新增 `xdtranc/validation/tests/test_compliance.py`：白名单、脱敏、审计字段三类用例。
+- [x] `docs/compliance.md` 定稿：五库表、Provider 出站策略、保留期限、审计字段、复算方法。
+- [x] 新增 `xdtranc/validation/tests/test_compliance.py`：白名单、脱敏、审计字段三类用例（13 例通过）。
 - [ ] PR 里写清楚「引擎侧强制点待 A 提供」，不假装三层已完成。
 
 ## 3. B1：tinyxml2 库级 S1（3 人天）

@@ -69,6 +69,7 @@ convert 模式的 S1 判定：
 | `convert-smoke` | 3 | 3/3 | 3/3 | 3/3 | 3/3 |
 | `convert-full`（旧产物） | 20 | 20/20 | 18/20 | 17/20 | 17 passed / 1 failed / 2 blocked |
 | `convert-full-joint`（引擎更新后） | 20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| `convert-current`（2026-12-12） | 20 | 20/20 | 20/20 | 20/20 | 20/20 |
 
 `benchmark/fixtures/convert-full/_work/cases/` 是旧 `convert-full` 产物的冻结副本，
 只含 `target/src`、`cjpm.toml` 和 `report.json`，用于在没有模型端点时离线复算
@@ -80,7 +81,7 @@ convert 模式的 S1 判定：
 - `05_class_inherit`：类继承/虚函数，18.6 秒
 - `20_multi_file`：多文件调用，15.7 秒（3 个片段）
 
-`analyze` 只验证解析与切分，不代表转换成功率。下一步是把 convert 扩到全部 20 个样本，形成完整的 S0/S1 基线，并按失败类别统计。
+`analyze` 只验证解析与切分，不代表转换成功率。20 例 convert 已在 `convert-current` 达到 S0/S1 全部通过；下一步是真实库 S1 适配（tinyxml2/caravan）和 Linux 复跑，不再把 20 例微基准当作正式验收结论。
 
 ## 新增样本
 

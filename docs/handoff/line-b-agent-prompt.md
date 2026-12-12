@@ -24,14 +24,13 @@ XDtranC 是一个 C++ 到仓颉（Cangjie）的迁移工具原型：Clang 分析
 
 ## 2. 当前真实基线
 
-20 个 benchmark 样本最近一次首轮转换结果：
+20 个 benchmark 样本首轮转换结果：
 
-- C++ 自检：20/20
-- S0 `cjpm build`：18/20
-- S1 stdout 一致：17/20
-- `report.json` 里的 `tests` 字段：**不可信**
+- 历史 `convert-full`（2026-12-03）：C++ 20/20、S0 18/20、S1 17/20
+- 最新 `convert-current`（2026-12-12）：C++ 20/20、S0 20/20、S1 20/20
+- `report.json` 里的 `tests` 字段仍只代表命令退出码，**不能单独当作 S1 通过证据**；以 `validation-report.json` 的配对结果为准。
 
-不可信的原因：现在 `tests` 只是 `cjpm test` 的退出码。生成的仓颉项目里没有测试用例，`cjpm test` 输出 `TOTAL: 0`，退出码 0，于是被记成 `passed`。这属于“把未运行算通过”，必须在你这轮修掉。
+引擎已修正：`_summarize_tests()` 将 `TOTAL: 0` 标为 `missing / no_tests_executed`，将 `FAILED>0` 标为 `failed`；但引擎内测试仍不等于 S1 配对，正式结论仍以 `validation-report.json` 为准。
 
 ## 3. 你负责的目标
 

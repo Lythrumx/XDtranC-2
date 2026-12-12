@@ -281,9 +281,10 @@ python -m xdtranc.validation.library --library tinyxml2 --out outputs/validation
 ## 12. 验收命令（提交前必须全跑）
 
 ```powershell
-python -m unittest discover -s xdtranc/validation/tests -v
+python -m unittest discover -s xdtranc/validation/tests -t . -v
 python -m unittest discover -s xdtranc/frontend/tests -v
-python -m unittest discover -s xdtranc/tests -v
+# 引擎测试需要在 xdtranc/ 目录下运行（它按 `from engine import ...` 导入）
+python -m unittest discover -s tests -v   # workdir=xdtranc
 
 python -m xdtranc.validation --cases benchmark/cases --run benchmark/fixtures/convert-full --out outputs/benchmark/validation-fixtures-full
 python -m xdtranc.validation.library --library tinyxml2 --out outputs/validation/tinyxml2-s1
