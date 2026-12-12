@@ -81,3 +81,22 @@ python xdtranc/engine.py real-projects/tinyxml2 \
 - 旧的严格行为仍可用：配置 `"signature_check": "strict"`。
 - 旧的 `S0/S1` 与 `test_failure_rate` 口径不变。
 - 本轮未执行真实模型调用；只完成参数、切分与判定逻辑，真实 57/48 片段结果由 A 线重跑后填写。
+
+## 6. 2026-12-12 骨架前置已通过
+
+- `tinyxml2-skeleton10-20261212`：60 块、988 行、S0 编译通过（`compile.status=passed`、`compile.returncode=0`、`status=needs_review`），已满足 fill 的“骨架先通过”前置。
+- 确定性归一化已内建：剥离 `import std.ffi`、`const`→`let`、枚举生成、继承 `open`/可见性/缺失基类方法/静态冲突；详见 `docs/分片与FFI边界策略.md` 第 1.1 节。
+- `tests.status=missing (no_tests_executed)`：骨架方法体仍为 `throw Exception("TODO")`，不代表测试通过。
+
+fill 命令（替换旧的 skeleton5 前置）：
+
+```bash
+python xdtranc/engine.py real-projects/tinyxml2 \
+  outputs/real-convert/tinyxml2-fill3-20261212 \
+  --mode convert \
+  --config benchmark/config.tinyxml2.json \
+  --budget 8000 \
+  --fill-from outputs/real-convert/tinyxml2-skeleton10-20261212
+```
+
+注意：`xmltest.cpp:302-2865` 的 93,770 字符 `main` 仍是未解决的超预算片段，第 4 节的三种选择仍然有效。

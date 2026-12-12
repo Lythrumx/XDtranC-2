@@ -65,7 +65,7 @@ PRD 要求：**只对获得课题方明确批准的库上传源码**；未获批
 2. `enforced: false` → 允许 `not_enforced`，但仍写审计。
 3. 目录不存在 → 拒绝 `source_missing`。
 4. 命中 `deny_globs`（`.env`、`*.pem`、`*.key` 等）→ 拒绝 `denied_pattern:<相对路径>`。
-5. 命中 `exempt_roots`（`outputs`、`benchmark`）→ 允许 `exempt_artifact`。
+5. 命中 `exempt_roots`（`outputs`、`benchmark`、`xdtranc/frontend/examples/demo`）→ 允许 `exempt_artifact`。
 6. 不在 `allowed_source_roots` → 拒绝 `source_root_not_allowed`。
 7. 在允许根内但没有库条目 → 拒绝 `library_not_registered`。
 8. `approval_id` 为空或 `PENDING` → 拒绝 `approval_pending`。
@@ -80,7 +80,7 @@ PRD 要求：**只对获得课题方明确批准的库上传源码**；未获批
 | `schema_version` | 是 | 固定 `1` |
 | `enforced` | 否 | 缺省 `true`；`false` 仅供排障，会写审计 |
 | `allowed_source_roots` | 是 | 相对仓库根的上传许可根 |
-| `exempt_roots` | 否 | 产物与合成样例目录，不视为源码上传 |
+| `exempt_roots` | 否 | 产物与合成样例目录，不视为源码上传；`xdtranc/frontend/examples/demo` 仅用于内置 smoke 测试，不是真实库 |
 | `approved_libraries[]` | 是 | `id / path / approval_id / approved_by / approved_at / sensitivity / provider_policy` |
 | `deny_globs` | 否 | 命中即拒，扫描上限 2000 个文件，跳过 `.git`、`node_modules`、`build` 等 |
 | `redaction` | 否 | `enabled / hash_symbols / strip_source_snippets` |

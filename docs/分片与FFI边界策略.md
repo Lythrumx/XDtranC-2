@@ -12,8 +12,24 @@
   - 非虚、非 override 的内联方法进入 `extend`。
   - `virtual`、`override`、`final` 成员保留在类骨架；Cangjie `extend` 不允许 `override`。
   - 被 `extend` 使用的字段必须包内可见；生成 `private` 会失败，无法放宽时标记 `unsupported`。
+- **头文件原型**：`.h/.hpp/.hxx` 中没有函数体的顶层原型不再发给模型，也不会进入 `unsupported`；有函数体的 `inline`/模板实现仍保留。真实多文件样例 `20_multi_file` 因此从 3 段降为 2 段，`unsupported=0`，编译通过并输出 `33`。
 - **超大函数**：超过预算的单函数不调用模型，生成 `XDTRANCC_UNSUPPORTED_OVERSIZE` 占位并记入 `unsupported`，避免截断或伪造。
 - **契约**：每个片段携带 `defines` / `externals`，跨片段按签名引用。
+
+## 1.1 生成后确定性归一化
+
+模型输出不稳定，骨架编译前统一执行 `_normalize_cangjie_target()`（配置项 `normalize_inheritance` / `normalize_static_collisions`），只做语法局部修复，不发明行为：
+
+- 剥离 `import std.ffi.*`：`LibC` 等 ffi 符号在仓颉默认可见，显式导入反而触发 `not added as a dependency in cjpm.toml`。
+- `const` / `const let` → `let`：仓颉没有 `const` 修饰符。
+- C 风格枚举确定性生成 `public enum Name { | ITEM ... }`，修复 `undeclared type name 'XMLError'`。
+- 继承归一化：基类方法补 `open`、子类 override 可见性不低于父类、子类 `override` 而基类缺失时补齐基类方法、静态/实例同名静态方法改为 `NameStatic`。
+- 头文件无函数体原型已在上游跳过（见第 1 节）。
+
+TinyXML2 真实结果（2026-12-12）：
+
+- `tinyxml2-skeleton10-20261212`：60 块、988 行、`compile.status=passed`、`compile.returncode=0`、`status=needs_review`、`tests=missing (no_tests_executed)`。
+- `unsupported=140`，方法体仍为 `throw Exception("TODO")`，属于骨架阶段；S1 填充未完成。
 
 ## 2. C 运行时边界
 
@@ -91,4 +107,4 @@ python -m unittest discover -s tests -v
 Pop-Location
 ```
 
-基线：TinyXML2 的 `analyze-split-v4` 已将 7 个巨型分片展开为 57 个带 `scope` / `container` / `fragment` 的片段（12 个类骨架、26 个成员片段），并识别出 27 个 C 运行时边界符号。`cart` 的 `cart-split-demo3` 已用同一套类拆分逻辑验证 4 段、241 行、15/15。
+基线：TinyXML2 的 `analyze-split-v4` 已将 7 个巨型分片展开为 57 个带 `scope` / `container` / `fragment` 的片段（12 个类骨架、26 个成员片段），并识别出 27 个 C 运行时边界符号。`cart` 的 `cart-split-demo3` 已验证 4 段、241 行、15/15；2026-12-12 独立 live 运行 `cart-live-20261212` 为 4 段、255 行、15/15、0 警告。2026-12-12 TinyXML2 骨架 `tinyxml2-skeleton10-20261212` 在确定性归一化后 60 块、988 行、S0 编译通过（`status=needs_review`）。

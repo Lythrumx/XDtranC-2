@@ -185,3 +185,37 @@ python -m xdtranc.validation --cases benchmark/cases --run outputs/benchmark/con
 - 本目录不修改 `xdtranc/engine.py`、`README.md`、`outputs/benchmark/convert-full/**`。
 - Windows 下 `cjpm` 1.0.6 无法处理非 ASCII 路径，验证器会自动把 target 复制到
   ASCII 临时目录构建，并把日志路径回写为原始 target 路径。
+
+## 9. 2026-12-12 引擎归一化后的全量回归
+
+命令：
+
+```powershell
+python benchmark/run.py --mode convert --config benchmark/config.convert.json --validation --out outputs/benchmark/convert-current-20261212 --timeout 300
+```
+
+首次结果：20 例中 `17 passed / 3 failed`。失败 3 例为 `01_sum_loop`、`02_vector_stats`、
+`03_string_reverse`，原因 `output_and_exit_mismatch`，根因是
+`URLError: <urlopen error [WinError 10060]>`（Provider 连接超时），转换阶段没有产出
+`.cj` 文件，不是语义回归。
+
+复跑失败 3 例：
+
+```powershell
+python benchmark/run.py --mode convert --config benchmark/config.convert.json --validation --out outputs/benchmark/convert-current-20261212-retry3 --timeout 300 --case 01_sum_loop --case 02_vector_stats --case 03_string_reverse
+```
+
+复跑结果：`3 passed / 0 failed`，`test_failure_rate = 0.0`。
+
+合并口径：17 + 3 = **20 passed / 0 failed**，确认 2026-12-12 的确定性归一化
+（枚举生成、继承 `open`/可见性/缺失基类方法、`std.ffi` 剥离、`const` 归一为 `let`）
+未引入行为回归。
+
+产物：
+
+- `outputs/benchmark/convert-current-20261212/`：首次全量结果（保留 17/20 与网络失败明细）
+- `outputs/benchmark/convert-current-20261212-retry3/`：失败 3 例复跑结果
+- `outputs/benchmark/convert-current/`：引擎归一化改动前的历史 20/20 基线
+
+注意：首次的 `17 passed / 3 failed` 记录必须保留原始样貌，用于说明验证器能识别真实失败；
+不要手工改写成 20/20。

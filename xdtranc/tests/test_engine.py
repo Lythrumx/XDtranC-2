@@ -1,7 +1,7 @@
 ﻿import tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-from engine import inspect_project,run,command,provider,normalize_cangjie,source_path_allowed,_summarize_tests,_add_chunks,_attach_contracts,parse_diagnostics,_validate_patch,_change_stats,restore_snapshot
+from engine import inspect_project,run,command,provider,normalize_cangjie,_enum_cangjie,_normalize_cangjie_target,source_path_allowed,_summarize_tests,_add_chunks,_attach_contracts,parse_diagnostics,_validate_patch,_change_stats,restore_snapshot
 from c_runtime import detect as detect_c_runtime, summarize as summarize_c_runtime
 class Tests(unittest.TestCase):
  def setUp(self):
@@ -74,6 +74,69 @@ int free_fn() { return 1; }
   chunks=[];w=[];_add_chunks('x.cpp',text,1000,chunks,w)
   self.assertEqual(len(chunks),1)
   self.assertNotIn('using namespace',chunks[0]['text'])
+
+ def test_header_prototypes_are_skipped(self):
+  text='int square(int x);\nint cube(int x);\n'
+  chunks=[];w=[];_add_chunks('include/math.h',text,1000,chunks,w)
+  self.assertEqual(chunks,[])
+
+ def test_header_inline_definition_is_kept(self):
+  text='inline int square(int x) { return x * x; }\n'
+  chunks=[];w=[];_add_chunks('include/math.h',text,1000,chunks,w)
+  self.assertEqual(len(chunks),1)
+
+ def test_simple_enum_is_generated_deterministically(self):
+  chunk={'units':[{'kind':'enum','name':'XMLError'}],'text':'enum XMLError { XML_SUCCESS = 0, XML_NO_ATTRIBUTE };'}
+  code=_enum_cangjie(chunk)
+  self.assertIn('public enum XMLError',code)
+  self.assertIn('| XML_SUCCESS',code)
+  self.assertIn('| XML_NO_ATTRIBUTE',code)
+
+ def test_inheritance_normalization_opens_base_and_raises_visibility(self):
+  t=tempfile.TemporaryDirectory();target=Path(t.name);(target/'src').mkdir()
+  (target/'src'/'base.cj').write_text('package migration\n\npublic class Base {\n    public func CloseElement(): Unit { throw Exception("TODO") }\n}\n',encoding='utf-8')
+  (target/'src'/'child.cj').write_text('package migration\n\npublic class Child <: Base {\n    protected func CloseElement(): Unit { throw Exception("TODO") }\n}\n',encoding='utf-8')
+  _normalize_cangjie_target(target)
+  self.assertIn('public open func CloseElement',(target/'src'/'base.cj').read_text(encoding='utf-8'))
+  self.assertIn('public func CloseElement',(target/'src'/'child.cj').read_text(encoding='utf-8'))
+  t.cleanup()
+
+ def test_const_modifier_is_normalized(self):
+  t=tempfile.TemporaryDirectory();target=Path(t.name);(target/'src').mkdir()
+  (target/'src'/'consts.cj').write_text('package migration\n\npublic const TIXML2_MAJOR_VERSION: Int32 = 11\nconst let NUM_ENTITIES: Int32 = 5\n',encoding='utf-8')
+  _normalize_cangjie_target(target)
+  text=(target/'src'/'consts.cj').read_text(encoding='utf-8')
+  self.assertIn('public let TIXML2_MAJOR_VERSION',text)
+  self.assertIn('let NUM_ENTITIES',text)
+  self.assertNotIn('const ',text)
+  t.cleanup()
+
+ def test_redundant_std_ffi_import_is_removed(self):
+  t=tempfile.TemporaryDirectory();target=Path(t.name);(target/'src').mkdir()
+  (target/'src'/'globals.cj').write_text('package migration\n\nimport std.ffi.*\n\ninternal var writeBoolTrue: CString = unsafe { LibC.mallocCString("true") }\n',encoding='utf-8')
+  _normalize_cangjie_target(target)
+  text=(target/'src'/'globals.cj').read_text(encoding='utf-8')
+  self.assertNotIn('import std.ffi',text)
+  self.assertNotIn('*',text)
+  self.assertIn('LibC.mallocCString',text)
+  t.cleanup()
+
+ def test_missing_base_method_is_added_for_override(self):
+  t=tempfile.TemporaryDirectory();target=Path(t.name);(target/'src').mkdir()
+  (target/'src'/'base.cj').write_text('package migration\n\npublic open class Base {\n}\n',encoding='utf-8')
+  (target/'src'/'child.cj').write_text('package migration\n\npublic open class Child <: Base {\n    protected override func ParseDeep(p: CPointer<UInt8>): CPointer<UInt8> { throw Exception("TODO") }\n}\n',encoding='utf-8')
+  _normalize_cangjie_target(target)
+  self.assertIn('protected open func ParseDeep',(target/'src'/'base.cj').read_text(encoding='utf-8'))
+  t.cleanup()
+
+ def test_static_instance_name_collision_is_renamed(self):
+  t=tempfile.TemporaryDirectory();target=Path(t.name);(target/'src').mkdir()
+  code=('package migration\n\nextend Node {\n    public func DeleteAttribute(name: CString): Unit { throw Exception("TODO") }\n    private static func DeleteAttribute(node: Node): Unit { throw Exception("TODO") }\n}\n')
+  (target/'src'/'node.cj').write_text(code,encoding='utf-8')
+  _normalize_cangjie_target(target,static_collisions=True)
+  fixed=(target/'src'/'node.cj').read_text(encoding='utf-8')
+  self.assertIn('static func DeleteAttributeStatic',fixed)
+  t.cleanup()
 
  def test_normalize_cangjie_keywords(self):
   code='abstract class A { abstract func f(): Int64 }\nlet quote = 1\n'

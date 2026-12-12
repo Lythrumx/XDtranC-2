@@ -258,9 +258,21 @@ def _parse_units(lines, base_line, scope, budget, warnings, units):
                           'text': text, 'meta': meta, 'incomplete': True})
 
 
+def _is_header_declaration(rel, unit):
+    """Prototypes in headers are declarations, not independently translatable units."""
+    if not rel.lower().endswith(('.h', '.hpp', '.hxx')):
+        return False
+    meta = unit.get('meta') or {}
+    if meta.get('kind') != 'function':
+        return False
+    clean = _clean(unit.get('text', '')).strip()
+    return bool(clean) and clean.endswith(';') and '{' not in clean and '}' not in clean
+
+
 def _add_chunks(rel, text, budget, chunks, warnings, containers=None):
     units = []
     _parse_units(text.splitlines(keepends=True), 1, (), budget, warnings, units)
+    units = [unit for unit in units if not _is_header_declaration(rel, unit)]
     if not units:
         warnings.append(f'{rel}: 未发现顶层声明'); return
     current, size, group = [], 0, None
@@ -412,6 +424,168 @@ def normalize_cangjie(code):
     code = re.sub(r'\babstract\s+func\b', 'func', code)
     code = re.sub(r'\bquote\b', 'quoteChar', code)
     return code
+
+
+def _normalize_cangjie_target(target, static_collisions=False):
+    """Deterministic inheritance hygiene after chunk generation.
+
+    The model often drops `open` from base methods that subclasses override,
+    lowers override visibility, or creates static/instance name collisions.
+    These fixes are syntax-local and do not invent behavior.
+    """
+    target = Path(target)
+    files = sorted((target/'src').glob('*.cj'))
+    texts = {path: path.read_text(encoding='utf-8') for path in files}
+
+    # `LibC` 等 ffi 符号在仓颉默认可见；模型多写的 `import std.ffi.*` 会触发
+    # `not added as a dependency in cjpm.toml`，这里确定性剥离。
+    for path, text in texts.items():
+        cleaned = re.sub(r'^[ \t]*import\s+std\.ffi[^\n]*\n?', '', text, flags=re.M)
+        cleaned = re.sub(r'^([ \t]*)((?:public |protected |internal |private )?)const\s+let\s+', r'\1\2let ', cleaned, flags=re.M)
+        cleaned = re.sub(r'^([ \t]*)((?:public |protected |internal |private )?)const\s+', r'\1\2let ', cleaned, flags=re.M)
+        if cleaned != text:
+            texts[path] = cleaned
+
+    parents, class_parents = set(), {}
+    for text in texts.values():
+        for line in text.splitlines():
+            match = re.search(r'\bclass\s+(\w+)[^{<]*<:\s*([\w.]+)', line)
+            if match:
+                parents.add(match.group(2))
+                class_parents[match.group(1)] = match.group(2)
+
+    for path, text in texts.items():
+        if not any(re.search(r'\bclass\s+' + re.escape(name) + r'\b', text) for name in parents):
+            continue
+        lines = []
+        for line in text.splitlines(keepends=True):
+            stripped = line.lstrip()
+            if re.match(r'(?:public |protected |internal )?func\s+', stripped) and not re.match(
+                r'(?:public |protected |internal )?(?:static |init|override |open )', stripped
+            ):
+                line = re.sub(r'^(\s*)(public |protected |internal )?func\s+',
+                              lambda m: m.group(1) + (m.group(2) or '') + 'open func ', line)
+            lines.append(line)
+        texts[path] = ''.join(lines)
+
+    class_methods = {}
+    for text in texts.values():
+        container = None
+        for line in text.splitlines():
+            match = re.search(r'\bclass\s+(\w+)', line)
+            if match:
+                container = match.group(1)
+            elif re.search(r'^}', line):
+                container = None
+            if not container:
+                continue
+            match = re.search(
+                r'^\s*(?:(public|protected|internal|private)\s+)?(?:open\s+)?(?:static\s+)?func\s+(\w+)', line)
+            if match:
+                class_methods.setdefault(container, {})[match.group(2)] = match.group(1) or 'internal'
+
+    class_locations = {}
+    for path, text in texts.items():
+        for index, line in enumerate(text.splitlines()):
+            match = re.search(r'\bclass\s+(\w+)', line)
+            if match:
+                class_locations[match.group(1)] = (path, index)
+
+    overrides = {}
+    for text in texts.values():
+        container = None
+        for line in text.splitlines():
+            match = re.search(r'\bclass\s+(\w+)', line)
+            if match:
+                container = match.group(1)
+            match = re.search(
+                r'^\s*((?:public|protected|internal)\s+)?override\s+func\s+(\w+)\s*\((.*?)\)\s*:\s*([^{\n]+)', line)
+            if match and container:
+                parent = class_parents.get(container)
+                if parent and match.group(2) not in class_methods.get(parent, {}):
+                    visibility = match.group(1) or 'protected'
+                    if visibility == 'private':
+                        visibility = 'protected'
+                    overrides.setdefault(parent, {})[match.group(2)] = (
+                        visibility + 'open func ' + match.group(2) + '(' + match.group(3) + '): '
+                        + match.group(4).strip() + ' { throw Exception("TODO") }')
+
+    for parent, methods in overrides.items():
+        location = class_locations.get(parent)
+        if not location:
+            continue
+        path, start = location
+        lines = texts[path].splitlines(keepends=True)
+        depth, insert_at = 0, None
+        for index in range(start, len(lines)):
+            depth += lines[index].count('{') - lines[index].count('}')
+            if index > start and depth <= 0:
+                insert_at = index
+                break
+        if insert_at is None:
+            continue
+        lines[insert_at:insert_at] = ['    ' + method + '\n' for method in methods.values()]
+        texts[path] = ''.join(lines)
+
+    order = {'private': 0, 'internal': 1, 'protected': 2, 'public': 3}
+
+    def required_visibility(child, base):
+        return base if order.get(base, 1) > order.get(child, 1) else child
+
+    for path, text in texts.items():
+        container = None
+        lines = []
+        for line in text.splitlines(keepends=True):
+            match = re.search(r'\bclass\s+(\w+)', line)
+            if match:
+                container = match.group(1)
+            elif re.search(r'^}', line):
+                container = None
+            if container:
+                child = class_parents.get(container)
+                fm = re.search(
+                    r'^(\s*)(?:(public|protected|internal|private)\s+)?((?:open\s+)?(?:static\s+)?func\s+)(\w+)(.*)$',
+                    line)
+                if fm and child and fm.group(4) in class_methods.get(child, {}):
+                    wanted = required_visibility(fm.group(2) or 'internal', class_methods[child][fm.group(4)])
+                    if wanted != (fm.group(2) or 'internal') and wanted != 'private':
+                        newline = '\n' if line.endswith('\n') else ''
+                        line = fm.group(1) + wanted + ' ' + fm.group(3) + fm.group(4) + fm.group(5) + newline
+            lines.append(line)
+        texts[path] = ''.join(lines)
+
+    if static_collisions:
+        methods = {}
+        for text in texts.values():
+            container = None
+            for line in text.splitlines():
+                match = re.search(r'\b(?:class|extend)\s+(\w+)', line)
+                if match:
+                    container = match.group(1)
+                if container is None:
+                    continue
+                if re.search(r'^\s*(?:public |private |protected |internal )*static\s+func\s+(\w+)', line):
+                    methods.setdefault(container, {'static': set(), 'instance': set()})['static'].add(
+                        re.search(r'func\s+(\w+)', line).group(1))
+                elif re.search(r'^\s*(?:public |private |protected |internal )*func\s+(\w+)', line):
+                    methods.setdefault(container, {'static': set(), 'instance': set()})['instance'].add(
+                        re.search(r'func\s+(\w+)', line).group(1))
+        for path, text in texts.items():
+            container = None
+            lines = []
+            for line in text.splitlines(keepends=True):
+                match = re.search(r'\b(?:class|extend)\s+(\w+)', line)
+                if match:
+                    container = match.group(1)
+                if container in methods:
+                    fm = re.search(r'^(\s*(?:public |private |protected |internal )*static\s+func\s+)(\w+)(.*)$', line)
+                    if fm and fm.group(2) in methods[container]['instance']:
+                        line = fm.group(1) + fm.group(2) + 'Static' + fm.group(3)
+                lines.append(line)
+            texts[path] = ''.join(lines)
+
+    for path, text in texts.items():
+        path.write_text(text, encoding='utf-8')
 
 
 def provider(config, messages, schema='code', source_path=None):
@@ -595,6 +769,30 @@ def _summarize_tests(result):
             result['status'] = 'failed'
             result['reason'] = f'{failed} test(s) failed'
     return result
+
+
+def _enum_cangjie(chunk):
+    """Generate simple C-style enums deterministically instead of trusting a model."""
+    units = chunk.get('units') or []
+    if len(units) != 1 or units[0].get('kind') != 'enum':
+        return None
+    text = chunk.get('text', '')
+    match = re.search(r'\benum\s+(?:class\s+)?([A-Za-z_]\w*)\s*(?::[^\{]+)?\{(.*?)\}', text, re.S)
+    if not match:
+        return None
+    name, body = match.group(1), match.group(2)
+    names = []
+    for part in body.split(','):
+        part = part.split('//', 1)[0].strip()
+        item = re.match(r'^([A-Za-z_]\w*)\b', part)
+        if item and item.group(1) not in {'public', 'private', 'protected'}:
+            names.append(item.group(1))
+    if not names:
+        return None
+    lines = ['package migration', '', f'public enum {name} {{']
+    lines.extend(f'    | {item}' for item in names)
+    lines.append('}')
+    return '\n'.join(lines) + '\n'
 
 
 def _target_lines(target):
@@ -890,6 +1088,13 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             skeleton_mode = bool(config.get('skeleton_only')) and not fill_mode
             name = f'src/chunk_{chunk["id"]:04d}.cj'
             skeleton_code = None
+            if not fill_mode:
+                enum_code = _enum_cangjie(chunk)
+                if enum_code:
+                    (target/name).write_text(enum_code, encoding='utf-8')
+                    source_map.append({'source': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                                       'target': name, 'mapping': 'enum-deterministic'})
+                    continue
             if not fill_mode and chunk.get('fragment') == 'method':
                 cname = (chunk.get('container') or {}).get('name')
                 skeleton_code = skeleton_by_container.get(cname)
@@ -1011,6 +1216,8 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             source_map.append({'source':chunk['path'],'start':chunk['start'],'end':chunk['end'],'target':name,'mapping':'chunk-level'})
             report['unsupported'].extend(result['unsupported'])
             dump(output/'source-map.json',source_map)
+        if config.get('normalize_inheritance'):
+            _normalize_cangjie_target(target, static_collisions=bool(config.get('normalize_static_collisions')))
         report['status']='generated'
         shutil.copytree(target,output/'S0')
         report['snapshots'].append('S0')
