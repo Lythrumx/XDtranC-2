@@ -49,3 +49,6 @@ Thumbs.db
 
 # ---- tinyxml2 真实库预演中间产物（本地，不上传）----
 outputs/real-convert/tinyxml2-*/
+
+# ---- cart 真实库拆分预演中间产物（本地，不上传）----
+outputs/real-convert/cart-split-demo*/

@@ -9,6 +9,7 @@ const RUNS = path.join(ROOT, 'outputs', 'desktop-runs');
 const COMPILE_DBS = path.join(RUNS, '_compile_commands');
 const EXPORTS = path.join(ROOT, 'outputs', 'exports');
 const CONFIG = app.isPackaged ? path.join(process.resourcesPath, 'config', 'convert.json') : path.join(__dirname, 'config', 'convert.json');
+const COMPLIANCE_CONFIG = app.isPackaged ? path.join(process.resourcesPath, 'config', 'compliance.json') : path.join(__dirname, 'config', 'compliance.json');
 
 function findPython() {
   const explicit = process.env.PYTHON;
@@ -28,10 +29,11 @@ function findPython() {
 }
 
 const PYTHON = findPython();
-app.commandLine.appendSwitch('disable-gpu');
+// app.commandLine.appendSwitch('disable-gpu');
 
 const SAMPLE_MAP = {
-  cart: { dir: 'cart-contract2', source: ['cart-cpp-test', 'input'], title: 'cart · 15/15' },
+  cart: { dir: 'cart-split-demo3', source: ['cart-cpp-test', 'input'], title: 'cart · 15/15 · 类拆分' },
+  cartBaseline: { dir: 'cart-contract2', source: ['cart-cpp-test', 'input'], title: 'cart · 15/15 · 单段基线' },
   inventory: { dir: 'inventory-contract2', source: ['inventory-cpp-test', 'input'], title: 'inventory · 47/47' },
   repair: { dir: 'inventory-repair-demo', source: ['inventory-cpp-test', 'input'], title: 'inventory · 修复闭环' },
   pathfix: { dir: 'cart-pathfix', source: ['cart-cpp-test', 'input'], title: 'cart · 路径修复' }
@@ -114,6 +116,33 @@ function runPowerShell(script) {
     child.on('error', reject);
     child.on('close', code => code === 0 ? resolve() : reject(new Error(err || `PowerShell exit ${code}`)));
   });
+}
+
+function parseLastJson(text) {
+  const lines = String(text || '').trim().split(/\r?\n/).filter(Boolean);
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    try { return JSON.parse(lines[i]); } catch {}
+  }
+  return null;
+}
+
+async function runComplianceGate(source) {
+  if (!fs.existsSync(COMPLIANCE_CONFIG)) {
+    return { allowed: false, reason: 'config_error', detail: 'desktop/config/compliance.json 不存在' };
+  }
+  const result = await runPython([
+    '-m', 'xdtranc.validation.compliance', 'check-source',
+    '--path', source, '--root', ROOT, '--config', COMPLIANCE_CONFIG, '--audit'
+  ]);
+  const payload = parseLastJson(result.stdout);
+  if (!payload) {
+    return {
+      allowed: false,
+      reason: 'config_error',
+      detail: (result.stderr || result.stdout || '').trim().slice(-300)
+    };
+  }
+  return payload;
 }
 
 function runEngine(event, args, output) {
@@ -269,7 +298,8 @@ ipcMain.handle('get-status', () => ({
   key: Boolean(process.env.CUSTOM_PROVIDER_4ROUTER_API_KEY),
   sdk: fs.existsSync('D:\\Cangjie\\1.0.6\\cangjie\\bin\\cjc.exe'),
   clang: fs.existsSync('C:\\Program Files\\LLVM\\bin\\clang++.exe'),
-  config: fs.existsSync(CONFIG)
+  config: fs.existsSync(CONFIG),
+  compliance: fs.existsSync(COMPLIANCE_CONFIG)
 }));
 
 ipcMain.handle('pick-directory', async () => {
@@ -333,6 +363,11 @@ ipcMain.handle('run-engine', async (event, request) => {
   } else {
     const source = path.resolve(request.source || '');
     if (!fs.existsSync(source) || !fs.statSync(source).isDirectory()) throw new Error('源码目录不存在');
+    const gate = await runComplianceGate(source);
+    if (!gate.allowed) {
+      const suffix = gate.library_id ? ` [${gate.library_id}]` : '';
+      throw new Error(`源码上传未通过合规门禁：${gate.reason}${suffix}`);
+    }
     const runName = safeRunName(request.runName);
     output = path.join(RUNS, runName);
     if (!isInside(output, RUNS)) throw new Error('输出目录越界');

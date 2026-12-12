@@ -236,7 +236,7 @@ def _parse_units(lines, base_line, scope, budget, warnings, units):
                 elif text.strip():
                     units.append({'start': start, 'end': end, 'text': text,
                                   'meta': _qualify(_unit_meta(text), scope)})
-            elif class_match and len(text) > min(budget, 4000):
+            elif class_match:
                 units.extend(_split_class(text, start, end, scope, budget, warnings))
             else:
                 meta = _qualify(_unit_meta(text), scope)
@@ -244,6 +244,8 @@ def _parse_units(lines, base_line, scope, budget, warnings, units):
                 if owner:
                     meta['container'] = {'kind': 'class', 'name': owner}
                     meta['fragment'] = 'method'
+                elif meta.get('kind') in ('class', 'struct', 'union', 'enum', 'interface'):
+                    meta['container'] = {'kind': meta['kind'], 'name': meta['name']}
                 units.append({'start': start, 'end': end, 'text': text, 'meta': meta,
                               'fragment': meta.get('fragment')})
             start_index = None
@@ -256,7 +258,7 @@ def _parse_units(lines, base_line, scope, budget, warnings, units):
                           'text': text, 'meta': meta, 'incomplete': True})
 
 
-def _add_chunks(rel, text, budget, chunks, warnings):
+def _add_chunks(rel, text, budget, chunks, warnings, containers=None):
     units = []
     _parse_units(text.splitlines(keepends=True), 1, (), budget, warnings, units)
     if not units:
@@ -292,6 +294,12 @@ def _add_chunks(rel, text, budget, chunks, warnings):
     for unit in units:
         if unit.get('incomplete'):
             warnings.append(f'{rel}:{unit["start"]}-{unit["end"]} 文件结尾声明不完整')
+        if containers is not None and unit['meta'].get('container'):
+            cname = unit['meta']['container']['name']
+            containers.setdefault(cname, []).append({
+                'path': rel, 'start': unit['start'], 'end': unit['end'],
+                'text': unit['text'], 'meta': unit['meta']})
+            continue
         key = unit_group(unit)
         if standalone_type(unit):
             emit()
@@ -328,7 +336,7 @@ def inspect_project(root, budget=12000):
     root = Path(root).resolve(strict=True)
     if not root.is_dir() or budget < 1000:
         raise ValueError('需要项目目录，片段字符预算至少 1000')
-    files, chunks, warnings = [], [], []
+    files, chunks, warnings, containers = [], [], [], {}
     for base, dirs, names in os.walk(root, followlinks=False):
         dirs[:] = sorted(d for d in dirs if d not in IGNORE and not (Path(base)/d).is_symlink())
         for name in sorted(names):
@@ -351,8 +359,18 @@ def inspect_project(root, budget=12000):
                 for number, line in enumerate(lines, 1):
                     if len(line) > budget:
                         raise ValueError(f'{rel}:{number} 单行超预算，需要人工切分')
-                _add_chunks(rel, text, budget, chunks, warnings)
+                _add_chunks(rel, text, budget, chunks, warnings, None)
             files.append(record)
+    for cname, items in containers.items():
+        items.sort(key=lambda i: (0 if (i['meta'].get('kind') in ('class', 'struct', 'union', 'enum') and not i['meta'].get('fragment')) else 1, i['path'], i['start']))
+        merged_text = '\n'.join(i['text'] for i in items)
+        chunk = {'id': len(chunks)+1, 'path': items[0]['path'], 'start': items[0]['start'], 'end': items[-1]['end'],
+                 'text': merged_text,
+                 'units': [dict(i['meta'], start=i['start'], end=i['end'], path=i['path']) for i in items],
+                 'container': {'kind': 'class', 'name': cname}, 'merged': True,
+                 'sources': [{'path': i['path'], 'start': i['start'], 'end': i['end']} for i in items]}
+        chunk['ffi'] = detect_c_runtime(merged_text)
+        chunks.append(chunk)
     if not chunks:
         raise ValueError('未找到 UTF-8 C++ 源文件')
     _attach_contracts(chunks)
@@ -371,9 +389,37 @@ def inspect_project(root, budget=12000):
                             'C 运行时只做边界分类，不伪造 FFI；va_list、snprintf、FILE* 等必须显式处理',
                             '非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收']}
 
-def provider(config, messages, schema='code'):
+def source_path_allowed(path, roots):
+    """Return whether a repository-relative chunk path is inside an allowed source root."""
+    raw = str(path or '').replace('\\', '/').strip()
+    if not raw or raw.startswith('/') or re.match(r'^[A-Za-z]:', raw):
+        return False
+    parts = [part for part in raw.split('/') if part and part != '.']
+    if not parts or any(part == '..' for part in parts):
+        return False
+    normalized = os.path.normcase('/'.join(parts)).replace('\\', '/')
+    for root in roots or []:
+        candidate = os.path.normcase(str(root or '').replace('\\', '/').strip('/')).replace('\\', '/')
+        if candidate and (normalized == candidate or normalized.startswith(candidate + '/')):
+            return True
+    return False
+
+
+def normalize_cangjie(code):
+    """Apply deterministic fixes for known invalid Cangjie syntax from model output."""
+    if not isinstance(code, str):
+        return code
+    code = re.sub(r'\babstract\s+func\b', 'func', code)
+    code = re.sub(r'\bquote\b', 'quoteChar', code)
+    return code
+
+
+def provider(config, messages, schema='code', source_path=None):
     if not config.get('approve_source_upload'):
         raise ValueError('未批准源码发送到模型服务')
+    roots = config.get('allowed_source_roots') or []
+    if roots and source_path is not None and not source_path_allowed(source_path, roots):
+        raise ValueError('source_root_not_allowed: ' + str(source_path))
     url = config.get('endpoint','')
     if not url.startswith('https://'):
         raise ValueError('模型 endpoint 必须使用 HTTPS')
@@ -386,8 +432,19 @@ def provider(config, messages, schema='code'):
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kwargs): return None
     request_timeout = max(10, int(config.get('request_timeout_seconds', 120)))
-    with urllib.request.build_opener(NoRedirect).open(req, timeout=request_timeout) as response:
-        data = json.loads(response.read(4_000_001))
+    last = None
+    for attempt in range(3):
+        try:
+            with urllib.request.build_opener(NoRedirect).open(req, timeout=request_timeout) as response:
+                data = json.loads(response.read(4_000_001))
+            break
+        except (OSError, TimeoutError) as exc:
+            last = exc
+            if attempt == 2:
+                raise
+            time.sleep(4 * (attempt + 1))
+    if last is not None and 'data' not in locals():
+        raise last
     text = data['choices'][0]['message']['content'].strip()
     text = re.sub(r'^```(?:json)?\s*|\s*```$', '', text)
     result = json.loads(text)
@@ -398,6 +455,7 @@ def provider(config, messages, schema='code'):
             raise ValueError('模型响应须包含 code 字符串')
         if len(result['code']) > 500_000:
             raise ValueError('模型响应过大')
+        result['code'] = normalize_cangjie(result['code'])
     elif schema == 'files':
         files = result.get('files')
         if not isinstance(files, dict) or not files or len(files) > 50:
@@ -517,6 +575,27 @@ def _summarize_diagnostics(diagnostics):
         if d.get('severity') == 'error': by[d['category']] = by.get(d['category'], 0) + 1
     return {'errors': sum(1 for d in diagnostics if d.get('severity') == 'error'),
             'warnings': sum(1 for d in diagnostics if d.get('severity') == 'warning'), 'by_category': by}
+
+def _summarize_tests(result):
+    """Make a zero-test command visible as missing instead of passed."""
+    if not isinstance(result, dict):
+        return result
+    text = _strip_ansi(result.get('stdout', '') + '\n' + result.get('stderr', ''))
+    total_match = re.search(r'\bTOTAL\s*[=:]\s*(\d+)', text, re.I)
+    failed_match = re.search(r'\bFAILED\s*[=:]\s*(\d+)', text, re.I)
+    total = int(total_match.group(1)) if total_match else None
+    failed = int(failed_match.group(1)) if failed_match else 0
+    result['total'] = total
+    result['failed'] = failed
+    if result.get('status') == 'passed':
+        if total is None or total == 0:
+            result['status'] = 'missing'
+            result['reason'] = 'no_tests_executed'
+        elif failed > 0:
+            result['status'] = 'failed'
+            result['reason'] = f'{failed} test(s) failed'
+    return result
+
 
 def _target_lines(target):
     return sum(len(p.read_text(encoding='utf-8').splitlines()) for p in (Path(target)/'src').glob('*.cj'))
@@ -790,12 +869,13 @@ def run(root, output, config=None, mode='analyze', budget=12000,
         dump(output/'report.json', report); return report
     source_map=[]
     generated_sigs=[]
+    skeleton_by_container={}
     if fill_target is not None:
         for skeleton_path in sorted((fill_target/'src').glob('*.cj')):
             generated_sigs.append(_extract_signatures(skeleton_path.read_text(encoding='utf-8')))
     try:
         for chunk in plan['chunks']:
-            if chunk.get('oversize'):
+            if len(chunk['text']) > int(config.get('max_chunk_chars', 32000)):
                 reason = f"{chunk['path']}:{chunk['start']}-{chunk['end']} 片段 {len(chunk['text'])} 字符超过预算；未调用模型，避免截断或伪造"
                 report['unsupported'].append({'path': chunk['path'], 'start': chunk['start'],
                                               'end': chunk['end'], 'reason': reason})
@@ -810,6 +890,9 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             skeleton_mode = bool(config.get('skeleton_only')) and not fill_mode
             name = f'src/chunk_{chunk["id"]:04d}.cj'
             skeleton_code = None
+            if not fill_mode and chunk.get('fragment') == 'method':
+                cname = (chunk.get('container') or {}).get('name')
+                skeleton_code = skeleton_by_container.get(cname)
             if fill_mode:
                 skeleton_path = fill_target/name
                 if skeleton_path.is_file():
@@ -833,7 +916,7 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             elif skeleton_mode:
                 cname = (chunk.get('container') or {}).get('name')
                 if chunk.get('fragment') == 'skeleton':
-                    skeleton_rule = ('【骨架模式】只生成 class ' + (cname or 'X') + ' 的声明、字段、init 和方法签名；'
+                    skeleton_rule = ('【骨架模式】只生成 class ' + cname + ' 的声明、字段、init 和方法签名；'
                                      '不要生成 extend；方法体统一 throw Exception("TODO")。\n')
                 elif cname:
                     skeleton_rule = ('【骨架模式】只生成 extend ' + cname + ' { ... }，只含方法签名；'
@@ -845,6 +928,12 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             else:
                 skeleton_rule = ''
                 fill_rule = ''
+            method_rule = ''
+            if (not fill_mode and chunk.get('fragment') == 'method' and skeleton_code):
+                cname = (chunk.get('container') or {}).get('name')
+                method_rule = ('方法片段只能输出 `extend ' + cname + ' { ... }`；禁止重新声明 class ' + cname +
+                               '、字段、init 或构造；字段与初始化已在骨架中，成员方法直接使用这些字段。\n'
+                               '已有骨架：\n```cangjie\n' + skeleton_code[:24000] + '\n```\n')
             sig_block = ''
             if (skeleton_mode or fill_mode) and generated_sigs:
                 sig_block = '已生成类型签名（返回类型必须一致，禁止改变）：\n' + '\n'.join(generated_sigs)[:30000] + '\n'
@@ -858,12 +947,11 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             container = chunk.get('container')
             if container and container.get('name'):
                 if chunk.get('fragment') == 'skeleton':
-                    placement.append('这是类 ' + container['name'] + ' 的骨架片段：输出 class ' + container['name'] +
-                                     '，保留字段、构造、声明和访问语义；不要在骨架中重复实现后续 extend 方法。'
-                                     '字段若被 extend 方法使用，必须使用包内可见性（默认/internal），不能生成 private，'
-                                     '否则 extend 无法访问；无法放宽可见性时标记 unsupported。')
+                    placement.append('这是 ' + container['name'] + ' 的骨架片段：输出 class ' + container['name'] +
+                                     '，保留字段、构造、声明和访问语义；不要在本片段实现 extend 方法。'
+                                     '字段若被后续 extend 方法使用，必须使用包内可见性（默认/internal），不能生成 private。')
                 else:
-                    placement.append('这是类 ' + container['name'] + ' 的成员片段：输出 extend ' + container['name'] +
+                    placement.append('这是 ' + container['name'] + ' 的成员片段：输出 extend ' + container['name'] +
                                      ' { ... }，只包含本片段成员；不要重复 class、字段或构造。'
                                      'Cangjie extend 中不能使用 override；virtual/override/final 成员必须保留在类骨架或标记 unsupported。'
                                      '无法放入 extend 的构造/析构必须明确说明。')
@@ -884,7 +972,7 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                      '浮点输出必须匹配 C++ std::cout 默认格式：最多 6 位有效数字并去掉尾随零，2.5 不能输出 2.500000；'
                      '不要直接插值 Float64，先定义 func fmtFloat(v: Float64): String 去掉尾随零再插值；契约已定义 fmtFloat 时直接复用。'
                      '条件编译 @When[...] 只能用于顶层声明，禁止出现在函数体内；C++ 断言/调试宏改写为普通 if 检查或省略。'
-                     + fill_rule + skeleton_rule + sig_block)
+                     + fill_rule + skeleton_rule + method_rule + sig_block)
             prompt = ('将 C++ 片段迁移为仓颉，包名 migration。'
                       + ('只生成骨架，方法体一律 throw Exception("TODO")。' if skeleton_mode
                          else ('在已冻结的骨架上填实，逐行保留签名，只替换 throw Exception("TODO")。' if fill_mode
@@ -892,7 +980,7 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                       + '只返回 JSON {"code":"...","unsupported":[]}。'
                       '无法迁移时明确列出。输出将作为独立 .cj 文件。\n片段契约：\n' + rules +
                       '\n全局清单：' + context + '\n片段：' + json.dumps(chunk, ensure_ascii=False))
-            result = provider(config,[{'role':'user','content':prompt}])
+            result = provider(config,[{'role':'user','content':prompt}], source_path=chunk['path'])
             code = result['code']
             if fill_mode:
                 report['fill']['chunks'] += 1
@@ -915,6 +1003,10 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                 code = ('package migration\n\n// XDTRANCC_EMPTY_CHUNK: '
                         + chunk['path'] + ':' + str(chunk['start']) + '-' + str(chunk['end']) + '\n')
             (target/name).write_text(code,encoding='utf-8')
+            if chunk.get('fragment') == 'skeleton':
+                cname = (chunk.get('container') or {}).get('name')
+                if cname:
+                    skeleton_by_container[cname] = code
             generated_sigs.append(_extract_signatures(code))
             source_map.append({'source':chunk['path'],'start':chunk['start'],'end':chunk['end'],'target':name,'mapping':'chunk-level'})
             report['unsupported'].extend(result['unsupported'])
@@ -933,7 +1025,7 @@ def run(root, output, config=None, mode='analyze', budget=12000,
         _run_repairs(output, target, report, config, approved, diagnostics)
         shutil.copytree(target,output/'S1'); report['snapshots'].append('S1')
         if report['compile']['status']=='passed':
-            report['tests']=command(config.get('test_argv'),target,approved)
+            report['tests']=_summarize_tests(command(config.get('test_argv'),target,approved))
         awaiting = any(r.get('status')=='awaiting_approval' for r in report.get('repairs', []))
         report['status']='needs_review' if report['compile']['status']=='passed' else ('needs_review' if awaiting else 'blocked')
         report['target_lines']=_target_lines(target)
@@ -964,7 +1056,7 @@ def repair_output(output, config=None):
     report['compile_error_line_ratio'] = _error_line_ratio(diagnostics, _target_lines(target))
     _run_repairs(output, target, report, config, approved, diagnostics)
     if report['compile']['status'] == 'passed':
-        report['tests'] = command(config.get('test_argv'), target, approved)
+        report['tests'] = _summarize_tests(command(config.get('test_argv'), target, approved))
     awaiting = any(r.get('status') == 'awaiting_approval' for r in report.get('repairs', []))
     report['status'] = 'needs_review' if report['compile']['status'] == 'passed' else ('needs_review' if awaiting else 'blocked')
     report['target_lines'] = _target_lines(target)
@@ -1027,7 +1119,7 @@ def fill_output(target, config=None):
                   '只返回 JSON {"code":"...","unsupported":[]}。\n'
                   'C++ 原片段：\n' + source + '\n仓颉骨架：\n' + skeleton)
         try:
-            result = provider(config, [{'role':'user','content':prompt}])
+            result = provider(config, [{'role':'user','content':prompt}], source_path=chunk.get('path'))
         except Exception:
             skipped.append(name)
             continue

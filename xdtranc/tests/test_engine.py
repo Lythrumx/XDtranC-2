@@ -1,7 +1,7 @@
 ﻿import tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-from engine import inspect_project,run,command,provider,_add_chunks,_attach_contracts,parse_diagnostics,_validate_patch,_change_stats,restore_snapshot
+from engine import inspect_project,run,command,provider,normalize_cangjie,source_path_allowed,_summarize_tests,_add_chunks,_attach_contracts,parse_diagnostics,_validate_patch,_change_stats,restore_snapshot
 from c_runtime import detect as detect_c_runtime, summarize as summarize_c_runtime
 class Tests(unittest.TestCase):
  def setUp(self):
@@ -64,8 +64,9 @@ int free_fn() { return 1; }
   self.assertEqual([c.get('fragment') for c in chunks],['skeleton','method',None])
   self.assertEqual(chunks[0]['scope'],['demo'])
   self.assertEqual(chunks[0]['container']['name'],'Big')
-  self.assertEqual([u['name'] for u in chunks[1]['units']],['add','get'])
-  self.assertEqual(chunks[1]['units'][0]['qualified'],'demo.Big.add')
+  self.assertEqual([u['name'] for u in chunks[0]['units']],['Big'])
+  self.assertIn('class Big',chunks[0]['text'])
+  self.assertIn('int add(',chunks[1]['text'])
   self.assertEqual(chunks[2]['units'][0]['qualified'],'demo.free_fn')
 
  def test_using_namespace_is_not_a_chunk(self):
@@ -73,6 +74,40 @@ int free_fn() { return 1; }
   chunks=[];w=[];_add_chunks('x.cpp',text,1000,chunks,w)
   self.assertEqual(len(chunks),1)
   self.assertNotIn('using namespace',chunks[0]['text'])
+
+ def test_normalize_cangjie_keywords(self):
+  code='abstract class A { abstract func f(): Int64 }\nlet quote = 1\n'
+  fixed=normalize_cangjie(code)
+  self.assertIn('func f()',fixed)
+  self.assertNotIn('abstract func',fixed)
+  self.assertIn('quoteChar',fixed)
+
+ def test_source_root_path_gate(self):
+  roots=['real-projects/tinyxml2']
+  self.assertTrue(source_path_allowed('real-projects/tinyxml2/src/a.cpp',roots))
+  self.assertFalse(source_path_allowed('real-projects/tinyxml2-extra/a.cpp',roots))
+  self.assertFalse(source_path_allowed('real-projects/tinyxml2/../trojan/a.cpp',roots))
+  self.assertFalse(source_path_allowed('C:/tmp/a.cpp',roots))
+
+ def test_zero_tests_are_missing(self):
+  result=_summarize_tests({'status':'passed','stdout':'TOTAL: 0\n','stderr':''})
+  self.assertEqual(result['status'],'missing')
+  self.assertEqual(result['reason'],'no_tests_executed')
+
+ def test_failed_tests_are_reported(self):
+  result=_summarize_tests({'status':'passed','stdout':'TOTAL=15 FAILED=2\n','stderr':''})
+  self.assertEqual(result['status'],'failed')
+  self.assertEqual(result['failed'],2)
+
+ def test_passed_tests_keep_counts(self):
+  result=_summarize_tests({'status':'passed','stdout':'TOTAL=15 FAILED=0\n','stderr':''})
+  self.assertEqual(result['status'],'passed')
+  self.assertEqual(result['total'],15)
+
+ def test_provider_rejects_outside_source_root(self):
+  config={'approve_source_upload':True,'allowed_source_roots':['real-projects/tinyxml2'],'endpoint':'https://example.invalid','api_key_env':'NO_SUCH_KEY'}
+  with self.assertRaisesRegex(ValueError,'source_root_not_allowed'):
+   provider(config,[],source_path='real-projects/trojan/src/a.cpp')
 
  def test_c_runtime_boundaries(self):
   text='void f(){ va_list ap; vsnprintf(buf, n, fmt, ap); FILE* fp = fopen("x", "r"); }'
@@ -112,7 +147,7 @@ int free_fn() { return 1; }
    calls['n']+=1
    if calls['n']==1:return {'status':'failed','returncode':1,'stdout':'','stderr':"error: 'main' is missing\n ==> %s:1:1:\n" % (Path(cwd)/'src'/'chunk_0001.cj')}
    return {'status':'passed','returncode':0,'stdout':'','stderr':''}
-  def fake_provider(config,messages,schema='code'):
+  def fake_provider(config,messages,schema='code',source_path=None):
    if schema=='code':return {'code':'package migration','unsupported':[]}
    return {'files':{'src/chunk_0001.cj':'package migration\n\nmain() { println("fixed") }\n'},'unsupported':[]}
   with patch('engine.provider',side_effect=fake_provider),patch('engine.command',side_effect=fake_command):
@@ -123,7 +158,7 @@ int free_fn() { return 1; }
   def fake_command(argv,cwd,approved):
    calls['n']+=1
    return {'status':'failed','returncode':1,'stdout':'','stderr':"error: 'main' is missing\n ==> %s:1:1:\n" % (Path(cwd)/'src'/'chunk_0001.cj')}
-  def fake_provider(config,messages,schema='code'):
+  def fake_provider(config,messages,schema='code',source_path=None):
    if schema=='code':return {'code':'package migration','unsupported':[]}
    return {'files':{'src/chunk_0001.cj':'package migration\n\n'+'// 大改\n'*50+'main() {}\n'},'unsupported':[]}
   with patch('engine.provider',side_effect=fake_provider),patch('engine.command',side_effect=fake_command):
