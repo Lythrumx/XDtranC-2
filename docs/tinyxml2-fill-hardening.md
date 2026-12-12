@@ -8,7 +8,7 @@
 | 项 | 改动 |
 | --- | --- |
 | 输出上限 | `max_output_tokens` 16384 → **32768**；provider 默认值也改为 32768 |
-| 大片段 | `chunk_budget` = **8000**，骨架与 fill 使用同一预算切分；fill 前检查骨架 chunk 是否齐全 |
+| 大片段 | `chunk_budget` = **8000**，骨架与 fill 使用同一预算切分；超大 `main` 用 14 段语句级 fill 拼回同一个 `.cj`；fill 前检查骨架 chunk 是否齐全 |
 | 漂移检查 | 默认 `signature_check: "api"`：只要求**公开函数名 + 参数个数**保留；返回类型、参数名/类型、字段、私有方法可改写；`"strict"` 保留旧的逐行检查 |
 
 改动位置：
@@ -17,6 +17,7 @@
   - `provider()`：`max_tokens` 默认 32768
   - `run()`：骨架阶段读取 `chunk_budget`
   - `_api_signature_keys()` / `_signature_drift(..., mode)`
+  - `_function_body_bounds()` / `_oversized_segments()` / `_segmented_main_fill()`：超大 main 的语句级拆分与拼接
 - `benchmark/config.tinyxml2.json`
   - `max_output_tokens: 32768`
   - `chunk_budget: 8000`
@@ -47,11 +48,15 @@ python xdtranc/engine.py real-projects/tinyxml2 \
 
 `chunk_budget` 同时约束骨架与 fill。fill 启动时会检查当前计划需要的 `chunk_XXXX.cj` 是否都在骨架里；缺文件直接报错，不会静默跳过。旧 48 片段骨架与 8000 预算不一致，必须先重新生成。
 
+骨架阶段遇到超大的 `main` 会写入 `main(args: Array<String>): Int64` 的 TODO 占位文件；fill 阶段把它按顶层语句切成 14 段（本机 tinyxml2 实测最大 7,962 字符），逐段调用模型后拼回同一个文件。任一段失败则保留骨架 TODO，并在 `unsupported` 记录 `segmented_main_failed`。
+
 ## 3. 预期变化
 
 - 片段数应多于首轮 48；单次整文件重写更小，减少方法被省略。
+- 超大 `main` 不再整段调用模型，`fill.segmented` 应为 1、`fill.segments` 为 14（本机实测），最大单段 7,962 字符。
 - `signature_drift` 应明显下降：返回类型改写、参数名改写、私有方法删除不再触发回退。
 - `fill.todo_remaining` 仍需看真实结果；API 级检查放宽后，编译错误可能上升，不能只看 filled 数。
+- `fill.oversize_kept` 记录无法拆的类骨架；它保留 TODO，不覆盖 skeleton（source-map 为 `oversize-kept-skeleton`）。
 - `formal_acceptance` 仍为 `false`；S0 0.44% 是编译错误行占比，不是逐用例失败率。
 
 ## 4. 离线片段审计（不调用模型）
@@ -65,19 +70,15 @@ python xdtranc/engine.py real-projects/tinyxml2 \
 
 8000 预算下仍超预算的两个片段：
 
-- `xmltest.cpp:302-2865`，`main`，**93,770 字符**：C++ 测试 main 是单个顶层函数，当前 chunker 不会拆函数体。
-- `tinyxml2.h:1262-1700`，`XMLElement` 类骨架，**11,126 字符**：类骨架/字段/声明不能简单拆成多个独立 `.cj` 文件。
+- `xmltest.cpp:302-2865`，`main`，**93,770 字符 / 14 段**：现在走 `_segmented_main_fill`，每段 ≤8,000 字符，拼回一个 `main` 文件。
+- `tinyxml2.h:1262-1700`，`XMLElement` 类骨架，**11,126 字符**：类骨架/字段/声明不能简单拆成多个独立 `.cj` 文件；当前 fill 会保留骨架，不覆盖、不伪造。
 
-结论：`chunk_budget=8000` 只能让**可拆的类/成员单元**变小，不能解决单个超大函数体。`main` 这一片段在 32768 输出下仍可能被截断或漂移；真实重跑前需要明确选择：
-
-1. 将 `xmltest.cpp` 测试 main 排除出填实范围（保留 C++ 基线测试，不声称 Cangjie 测试通过）；
-2. 为超大函数体增加“分段生成 + 同一文件内拼接”的 fill 子模式；
-3. 先接受这一片段，用 32768 重跑并观察是否仍截断，再决定是否投入 1/2。
-
-当前没有把 `main` 静默跳过，也没有伪造拆分；这是重跑前必须解决或显式接受的限制。
+结论：超大 **顶层 main** 已有语句级填实路径；超大 **类骨架** 仍只能保留 TODO/记录 `fill.oversize_kept`。真实首轮 48 片段、25 filled、23 drift、321 TODO、8 errors、S0 0.44% 仍是旧结果；分段路径尚未在真实模型上重跑。
 
 ## 5. 兼容性
 
 - 旧的严格行为仍可用：配置 `"signature_check": "strict"`。
 - 旧的 `S0/S1` 与 `test_failure_rate` 口径不变。
-- 本轮未执行真实模型调用；只完成参数、切分与判定逻辑，真实 57/48 片段结果由 A 线重跑后填写。
+- 分段填实只处理 `contract.entry` 的顶层 `main`；普通函数体内的巨型代码块仍可能无法安全拆分。
+- 骨架占位 main 固定为 `main(args: Array<String>): Int64`，C++ `argc/argv` 需映射到 `args.size` / `args[...]`；这是模型分段时的提示，不是已由真实结果验证的语义。
+- 本轮未执行真实模型调用；只完成参数、切分、拼接与判定逻辑，真实 57/48 片段结果由 A 线重跑后填写。

@@ -586,6 +586,175 @@ def _signature_drift(skeleton, generated, mode='api'):
     produced = set(_api_signature_keys(generated))
     return [f'{name}/{count}' for name, count in wanted if (name, count) not in produced]
 
+def _function_body_bounds(text, name='main'):
+    """Return (open_brace, close_brace) for a top-level function body."""
+    match = re.search(r'\b' + re.escape(name) + r'\s*\([^)]*\)[^{]*\{', text, re.S)
+    if not match:
+        return None
+    start = text.find('{', match.start())
+    depth, index, state = 0, start, 'code'
+    while index < len(text):
+        char = text[index]
+        nxt = text[index + 1] if index + 1 < len(text) else ''
+        if state == 'line':
+            if char == '\n':
+                state = 'code'
+        elif state == 'block':
+            if char == '*' and nxt == '/':
+                state = 'code'
+                index += 2
+                continue
+        elif state in ('string', 'char'):
+            quote = '"' if state == 'string' else "'"
+            if char == '\\':
+                index += 2
+                continue
+            if char == quote:
+                state = 'code'
+        else:
+            if char == '/' and nxt == '/':
+                state = 'line'
+                index += 2
+                continue
+            if char == '/' and nxt == '*':
+                state = 'block'
+                index += 2
+                continue
+            if char == '"':
+                state = 'string'
+            elif char == "'":
+                state = 'char'
+            elif char == '{':
+                depth += 1
+            elif char == '}':
+                depth -= 1
+                if depth == 0:
+                    return start, index
+        index += 1
+    return None
+
+
+def _top_level_units(body):
+    """Split a function body at balanced top-level statements/blocks."""
+    units, start, index, depth = [], 0, 0, 0
+    state = 'code'
+    continuation = {'else', 'catch', 'finally', 'while', ';', ',', ')', ']'}
+    while index < len(body):
+        char = body[index]
+        nxt = body[index + 1] if index + 1 < len(body) else ''
+        if state == 'line':
+            if char == '\n':
+                state = 'code'
+        elif state == 'block':
+            if char == '*' and nxt == '/':
+                state = 'code'
+                index += 2
+                continue
+        elif state in ('string', 'char'):
+            quote = '"' if state == 'string' else "'"
+            if char == '\\':
+                index += 2
+                continue
+            if char == quote:
+                state = 'code'
+        else:
+            if char == '/' and nxt == '/':
+                state = 'line'
+                index += 2
+                continue
+            if char == '/' and nxt == '*':
+                state = 'block'
+                index += 2
+                continue
+            if char == '"':
+                state = 'string'
+            elif char == "'":
+                state = 'char'
+            elif char == '{':
+                depth += 1
+            elif char == '}':
+                depth = max(0, depth - 1)
+                if depth == 0:
+                    rest = body[index + 1:].lstrip()
+                    token = re.match(r'[A-Za-z_]\w*|.', rest)
+                    if not token or token.group(0) not in continuation:
+                        units.append(body[start:index + 1])
+                        start = index + 1
+            elif char == ';' and depth == 0:
+                units.append(body[start:index + 1])
+                start = index + 1
+        index += 1
+    tail = body[start:]
+    if tail.strip():
+        units.append(tail)
+    return [unit for unit in units if unit.strip()]
+
+
+def _oversized_segments(text, budget):
+    """Return source segments for an oversized main body, or raise if unsafe."""
+    bounds = _function_body_bounds(text, 'main')
+    if not bounds:
+        raise ValueError('超大片段中未找到 main 函数体')
+    open_brace, close_brace = bounds
+    units = _top_level_units(text[open_brace + 1:close_brace])
+    segments, current = [], ''
+    for unit in units:
+        if len(unit) > budget:
+            raise ValueError(f'单个顶层语句 {len(unit)} 字符超过预算 {budget}，不能安全分段')
+        if current and len(current) + len(unit) > budget:
+            segments.append(current)
+            current = ''
+        current += unit
+    if current.strip():
+        segments.append(current)
+    if not segments:
+        raise ValueError('超大 main 没有可迁移的语句')
+    if len(segments) > 64:
+        raise ValueError(f'超大 main 需要 {len(segments)} 段，超过 64 段上限')
+    return segments
+
+
+def _segmented_main_fill(skeleton_code, chunk, config, budget):
+    """Fill one oversized main body in statement-sized model calls.
+
+    This is intentionally limited to a top-level entry function: each returned
+    segment is a statement block inserted into the frozen skeleton body.  It
+    does not attempt to split a class declaration across files.
+    """
+    skeleton_bounds = _function_body_bounds(skeleton_code, 'main')
+    if not skeleton_bounds:
+        raise ValueError('骨架中未找到 main 函数体')
+    segments = _oversized_segments(chunk['text'], budget)
+    source_bounds = _function_body_bounds(chunk['text'], 'main')
+    source_header = chunk['text'][:source_bounds[0] + 1]
+    parts, unsupported = [], []
+    for number, segment in enumerate(segments, 1):
+        previous = parts[-1][-2000:] if parts else ''
+        prompt = (
+            '把下面 C++ main 的语句片段迁移成仓颉语句。只输出可直接放进 main 函数体的语句，'
+            '不要输出 package/import/func/class/main 或外层大括号，不要输出 TODO。'
+            'C++ 预处理指令请转换为普通语句或省略；保留已有变量/函数命名。'
+            '骨架 main 已冻结为 main(args: Array<String>): Int64；C++ argc/argv 映射到 args.size/args[...]。\n'
+            f'这是第 {number}/{len(segments)} 段。\n'
+            'main 签名与前置上下文：\n```cpp\n' + source_header[:4000] + '\n```\n'
+            + ('上一段已生成语句（仅供命名和变量参考）：\n```cangjie\n' + previous + '\n```\n' if previous else '')
+            + '本段 C++：\n```cpp\n' + segment + '\n```\n'
+            '只返回 JSON {"code":"语句","unsupported":[]}。'
+        )
+        result = provider(config,[{'role':'user','content':prompt}])
+        code = result['code'].strip()
+        if not code:
+            raise ValueError(f'分段 {number} 返回空实现')
+        if re.match(r'^(package|import|func|class|main)\b', code):
+            raise ValueError(f'分段 {number} 返回了函数/文件包装，拒绝拼接')
+        parts.append(code)
+        unsupported.extend(result.get('unsupported', []))
+    open_brace, close_brace = skeleton_bounds
+    filled = (skeleton_code[:open_brace + 1] + '\n' + '\n'.join(parts) + '\n'
+              + skeleton_code[close_brace:])
+    return filled, len(segments), unsupported
+
+
 def _allowed_files(target):
     return {p.relative_to(Path(target)).as_posix() for p in (Path(target)/'src').glob('*.cj')}
 
@@ -778,7 +947,9 @@ def run(root, output, config=None, mode='analyze', budget=12000,
         shutil.copytree(fill_target, output/'skeleton')
         report['skeleton_source'] = str(fill_target)
         report['snapshots'].append('skeleton')
-        report['fill'] = {'chunks': 0, 'filled': 0, 'signature_drift': 0, 'missing_skeleton': 0, 'todo_remaining': 0}
+        report['fill'] = {'chunks': 0, 'filled': 0, 'signature_drift': 0, 'missing_skeleton': 0,
+                          'todo_remaining': 0, 'segmented': 0, 'segments': 0,
+                          'oversize_kept': 0}
     report['limitations'].append('CJPM 配置为模板，需按实际 SDK 校验；多片段组合及测试迁移仍可能需要人工处理')
     contracts = [{'path':f['path'],'symbols':f.get('symbols',[]),'includes':f.get('includes',[])} for f in plan['files'] if f['kind']=='source']
     if plan.get('global_symbols'):
@@ -795,16 +966,6 @@ def run(root, output, config=None, mode='analyze', budget=12000,
             generated_sigs.append(_extract_signatures(skeleton_path.read_text(encoding='utf-8')))
     try:
         for chunk in plan['chunks']:
-            if chunk.get('oversize'):
-                reason = f"{chunk['path']}:{chunk['start']}-{chunk['end']} 片段 {len(chunk['text'])} 字符超过预算；未调用模型，避免截断或伪造"
-                report['unsupported'].append({'path': chunk['path'], 'start': chunk['start'],
-                                              'end': chunk['end'], 'reason': reason})
-                name = f'src/chunk_{chunk["id"]:04d}.cj'
-                (target/name).write_text('package migration\n\n// XDTRANCC_UNSUPPORTED_OVERSIZE: ' + reason + '\n', encoding='utf-8')
-                source_map.append({'source': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
-                                   'target': name, 'mapping': 'unsupported-oversize'})
-                dump(output/'source-map.json', source_map)
-                continue
             contract = chunk.get('contract', {})
             fill_mode = fill_target is not None
             skeleton_mode = bool(config.get('skeleton_only')) and not fill_mode
@@ -823,6 +984,74 @@ def run(root, output, config=None, mode='analyze', budget=12000,
                                        'target': name, 'mapping': 'fill-skeleton-missing'})
                     dump(output/'source-map.json', source_map)
                     continue
+            if chunk.get('oversize'):
+                reason = f"{chunk['path']}:{chunk['start']}-{chunk['end']} 片段 {len(chunk['text'])} 字符超过预算；未调用模型，避免截断或伪造"
+                if fill_mode and skeleton_code and contract.get('entry'):
+                    try:
+                        code, segment_count, segment_unsupported = _segmented_main_fill(
+                            skeleton_code, chunk, config, budget)
+                        report['fill']['chunks'] += 1
+                        report['fill']['segmented'] += 1
+                        report['fill']['segments'] += segment_count
+                        drift = _signature_drift(skeleton_code, code, config.get('signature_check', 'api'))
+                        if drift:
+                            report['fill']['signature_drift'] += 1
+                            report['unsupported'].append({
+                                'path': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                                'reason': 'signature_drift: ' + '; '.join(drift[:5])[:300]})
+                            code = skeleton_code
+                        else:
+                            report['fill']['filled'] += 1
+                        if 'throw Exception("TODO")' in code:
+                            report['fill']['todo_remaining'] += code.count('throw Exception("TODO")')
+                        (target/name).write_text(code, encoding='utf-8')
+                        generated_sigs.append(_extract_signatures(code))
+                        source_map.append({'source': chunk['path'], 'start': chunk['start'],
+                                           'end': chunk['end'], 'target': name,
+                                           'mapping': 'segmented-main'})
+                        report['unsupported'].extend(segment_unsupported)
+                        dump(output/'source-map.json', source_map)
+                        continue
+                    except Exception as exc:
+                        report['fill']['oversize_kept'] += 1
+                        report['unsupported'].append({
+                            'path': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                            'reason': 'segmented_main_failed: ' + type(exc).__name__ + ': ' + str(exc)[:300]})
+                        (target/name).write_text(skeleton_code, encoding='utf-8')
+                        source_map.append({'source': chunk['path'], 'start': chunk['start'],
+                                           'end': chunk['end'], 'target': name,
+                                           'mapping': 'segmented-main-fallback-skeleton'})
+                        dump(output/'source-map.json', source_map)
+                        continue
+                if fill_mode and skeleton_code:
+                    report['fill']['oversize_kept'] += 1
+                    report['unsupported'].append({
+                        'path': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                        'reason': reason + '；保留骨架 TODO，不覆盖 skeleton'})
+                    source_map.append({'source': chunk['path'], 'start': chunk['start'],
+                                       'end': chunk['end'], 'target': name,
+                                       'mapping': 'oversize-kept-skeleton'})
+                    dump(output/'source-map.json', source_map)
+                    continue
+                if skeleton_mode and contract.get('entry'):
+                    (target/name).write_text(
+                        'package migration\n\nmain(args: Array<String>): Int64 {\n'
+                        '    throw Exception("TODO")\n}\n', encoding='utf-8')
+                    report['unsupported'].append({
+                        'path': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                        'reason': reason + '；已生成 main 占位骨架，供后续分段填实'})
+                    source_map.append({'source': chunk['path'], 'start': chunk['start'],
+                                       'end': chunk['end'], 'target': name,
+                                       'mapping': 'oversize-main-skeleton'})
+                    dump(output/'source-map.json', source_map)
+                    continue
+                report['unsupported'].append({'path': chunk['path'], 'start': chunk['start'],
+                                              'end': chunk['end'], 'reason': reason})
+                (target/name).write_text('package migration\n\n// XDTRANCC_UNSUPPORTED_OVERSIZE: ' + reason + '\n', encoding='utf-8')
+                source_map.append({'source': chunk['path'], 'start': chunk['start'], 'end': chunk['end'],
+                                   'target': name, 'mapping': 'unsupported-oversize'})
+                dump(output/'source-map.json', source_map)
+                continue
             if fill_mode:
                 fill_rule = ('【填实模式】下面是已冻结的骨架文件。逐片段填实现：'
                              '只把方法体中的 throw Exception("TODO") 替换为真实实现；'
