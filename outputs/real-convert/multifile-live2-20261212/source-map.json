@@ -1,0 +1,16 @@
+[
+  {
+    "source": "src/main.cpp",
+    "start": 5,
+    "end": 8,
+    "target": "src/chunk_0001.cj",
+    "mapping": "chunk-level"
+  },
+  {
+    "source": "src/math_utils.cpp",
+    "start": 3,
+    "end": 9,
+    "target": "src/chunk_0002.cj",
+    "mapping": "chunk-level"
+  }
+]

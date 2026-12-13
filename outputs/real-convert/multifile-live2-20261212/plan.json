@@ -1,0 +1,177 @@
+{
+  "root": "C:\\Users\\34381\\Desktop\\digital poster 素材\\XDtranC\\XDtranC MVP\\benchmark\\cases\\20_multi_file",
+  "analysis": "heuristic-not-clang",
+  "source_lines": 21,
+  "files": [
+    {
+      "path": "case.json",
+      "bytes": 306,
+      "sha256": "6adeb7c1f38b3b8be4e19341c15fdec885fb625501cebc17cf76f6f12564af3d",
+      "kind": "resource"
+    },
+    {
+      "path": "include/math_utils.h",
+      "bytes": 54,
+      "sha256": "ca019980c223f389b58ce924258a3963a94f6ae9d2e413a9f4bab4e65952bf2b",
+      "kind": "source",
+      "lines": 4,
+      "includes": [],
+      "symbols": [],
+      "ffi": []
+    },
+    {
+      "path": "src/main.cpp",
+      "bytes": 129,
+      "sha256": "876e2cb373c828c3d89e0ce073a230ada1fd0d1fd7e868ec3d6bb01077f9c58f",
+      "kind": "source",
+      "lines": 8,
+      "includes": [
+        "iostream",
+        "math_utils.h"
+      ],
+      "symbols": [],
+      "ffi": []
+    },
+    {
+      "path": "src/math_utils.cpp",
+      "bytes": 117,
+      "sha256": "9d5d202754ec994306d6fcf4acb9027ec57a82e7fd933d27ac2c5e63cdc77f21",
+      "kind": "source",
+      "lines": 9,
+      "includes": [
+        "math_utils.h"
+      ],
+      "symbols": [],
+      "ffi": []
+    }
+  ],
+  "chunks": [
+    {
+      "id": 1,
+      "path": "src/main.cpp",
+      "start": 5,
+      "end": 8,
+      "text": "int main() {\r\n    std::cout << square(5) + cube(2) << \"\\n\";\r\n    return 0;\r\n}\r\n",
+      "units": [
+        {
+          "name": "main",
+          "kind": "function",
+          "signature": "int main() {",
+          "owner": null,
+          "qualified": "main",
+          "scope": [],
+          "start": 5,
+          "end": 8
+        }
+      ],
+      "entry": true,
+      "ffi": [],
+      "contract": {
+        "defines": [
+          {
+            "name": "main",
+            "qualified": "main",
+            "kind": "function",
+            "signature": "int main() {",
+            "scope": [],
+            "container": null
+          }
+        ],
+        "externals": [
+          {
+            "name": "square",
+            "qualified": "square",
+            "kind": "function",
+            "chunk": 2,
+            "signature": "int square(int x) {",
+            "scope": [],
+            "container": null
+          },
+          {
+            "name": "cube",
+            "qualified": "cube",
+            "kind": "function",
+            "chunk": 2,
+            "signature": "int cube(int x) {",
+            "scope": [],
+            "container": null
+          }
+        ],
+        "entry": true
+      }
+    },
+    {
+      "id": 2,
+      "path": "src/math_utils.cpp",
+      "start": 3,
+      "end": 9,
+      "text": "int square(int x) {\r\n    return x * x;\r\n}\r\nint cube(int x) {\r\n    return x * x * x;\r\n}\r\n",
+      "units": [
+        {
+          "name": "square",
+          "kind": "function",
+          "signature": "int square(int x) {",
+          "owner": null,
+          "qualified": "square",
+          "scope": [],
+          "start": 3,
+          "end": 5
+        },
+        {
+          "name": "cube",
+          "kind": "function",
+          "signature": "int cube(int x) {",
+          "owner": null,
+          "qualified": "cube",
+          "scope": [],
+          "start": 7,
+          "end": 9
+        }
+      ],
+      "ffi": [],
+      "contract": {
+        "defines": [
+          {
+            "name": "square",
+            "qualified": "square",
+            "kind": "function",
+            "signature": "int square(int x) {",
+            "scope": [],
+            "container": null
+          },
+          {
+            "name": "cube",
+            "qualified": "cube",
+            "kind": "function",
+            "signature": "int cube(int x) {",
+            "scope": [],
+            "container": null
+          }
+        ],
+        "externals": [
+          {
+            "name": "main",
+            "qualified": "main",
+            "kind": "function",
+            "chunk": 1,
+            "signature": "int main() {",
+            "scope": [],
+            "container": null
+          }
+        ],
+        "entry": false
+      }
+    }
+  ],
+  "warnings": [
+    "include/math_utils.h: 未发现顶层声明"
+  ],
+  "ffi_boundaries": [],
+  "ffi_summary": [],
+  "limitations": [
+    "包含依赖与类型名为正则启发式提取，不提供完整调用图或宏语义",
+    "按命名空间和类边界切分；内联方法进入 extend 片段，类骨架保留字段/构造/声明",
+    "C 运行时只做边界分类，不伪造 FFI；va_list、snprintf、FILE* 等必须显式处理",
+    "非精确 tokenizer 预算；资源仅清点，不自动迁移；尚不支持正式验收"
+  ]
+}
