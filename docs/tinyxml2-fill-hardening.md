@@ -100,3 +100,45 @@ python xdtranc/engine.py real-projects/tinyxml2 \
 ```
 
 注意：`xmltest.cpp:302-2865` 的 93,770 字符 `main` 仍是未解决的超预算片段，第 4 节的三种选择仍然有效。
+
+## 7. 2026-12-12 首次真实 fill 已执行（结论：填充完成、编译失败）
+
+产物目录：`outputs/real-convert/tinyxml2-fill3-20261212/`（本地预演产物，未提交）。
+
+执行命令与第 6 节一致（`--fill-from tinyxml2-skeleton10-20261212`）。真实结果：
+
+| 项 | 值 |
+| --- | --- |
+| `status` | `blocked` |
+| `fill.chunks` / `fill.filled` | 59 / **59** |
+| `fill.signature_drift` | **0** |
+| `fill.missing_skeleton` | 0 |
+| `fill.todo_remaining` | 15（超预算/占位片段保留） |
+| `target_lines` | 988（骨架）→ **3925**（填充后） |
+| `compile.status` | **failed**，`returncode=1`，`126 errors generated, 8 errors printed` |
+| `tests.status` | `not_run` |
+| `unsupported` | 140（骨架）→ 121 |
+
+编译错误集中在 **C 指针 / 内存 FFI 的仓颉侧 API 语义**，原始报错示例（`chunk_0004.cj`、`chunk_0007.cj`）：
+
+1. `missing argument prefix 'count:' for named parameter` —— `LibC.malloc<UInt8>(length + 1)`：仓颉的 `malloc` 要求命名参数。
+2. `invalid binary operator '!=' on type 'CPointer<UInt8>' and 'CPointer<UInt8>'` —— 指针不能直接 `!=`。
+3. `undeclared identifier 'offset'` —— `p = p.offset(1)`：`CPointer` 没有该成员写法。
+
+结论（与第 3 节预期一致，已证实）：
+
+- 模型能**按骨架契约把 TODO 换成实现**：59/59 填充、公开函数签名漂移 0，说明“契约约束下的填实”这一步本身是可用的。
+- 但 `filled=59` **不等于可用**：放宽到 API 级检查后编译错误上升，`status=blocked`、`tests=not_run`。**不能把 filled 数当通过数**。
+- 真实门槛从“骨架能否编译”转移到了“填出的实现是否符合仓颉 FFI 语义”。
+
+后续 hardening 方向（尚未实现，按性价比排序）：
+
+1. 生成后确定性归一化扩展（与第 1.1 节同层）：
+   - `LibC.malloc(n)` / `calloc` / `realloc` → 补命名参数（`count:` 等）；
+   - `p.offset(k)` → `unsafe { p + k }`；
+   - 指针比较 `a != b` / `a == b` → 等价表达式（`isNull` / `equals`）；
+   - `*p` 解引用 → `p.read()`。
+2. 提示词层同步加入这些 FFI 映射硬约束，与引擎层归一化双保险。
+3. 失败片段如实记为 failed，不因 `filled` 数好看而回填通过。
+
+对外口径：tinyxml2 目前是“**骨架编译通过、填实暴露 FFI 语义差异（126 错）**”，属公开技术预演，**不计入五库**，`formal_acceptance` 仍为 `false`。
