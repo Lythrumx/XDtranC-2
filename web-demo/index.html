@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XDtranC 迁移工作台 · 只读回放</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-main">
+    <div class="brand">
+      <span class="brand-mark">XD</span>
+      <div>
+        <h1>XDtranC 迁移工作台</h1>
+        <p class="brand-sub">C++ → 仓颉 · 只读缓存回放（不调用模型、不编译、不提交任务）</p>
+      </div>
+    </div>
+    <div class="policy-chips">
+      <span class="chip chip-warn">formal_acceptance = false</span>
+      <span class="chip chip-warn">TOTAL: 0 视为未运行</span>
+      <span class="chip chip-info">数据来自已有产物目录</span>
+    </div>
+  </div>
+  <div class="topbar-note" id="topbarNote"></div>
+</header>
+
+<main class="wrap">
+  <section class="block">
+    <h2 class="block-title">样本切换</h2>
+    <div class="sample-bar" id="sampleBar"></div>
+    <p class="sample-blurb" id="sampleBlurb"></p>
+  </section>
+
+  <section class="block">
+    <h2 class="block-title">关键指标</h2>
+    <div class="metric-bar" id="metricBar"></div>
+    <div class="note-list" id="sampleNotes"></div>
+  </section>
+
+  <section class="block">
+    <div class="tab-bar" id="tabBar"></div>
+    <div class="pane" id="pane"></div>
+  </section>
+
+  <section class="block">
+    <h2 class="block-title">口径与复算</h2>
+    <div class="footer-grid">
+      <div class="footer-card">
+        <h3>现场三句话</h3>
+        <ol>
+          <li>真实 C++ → 可编译仓颉链路已打通，每个数字可复算。</li>
+          <li>五库属于验收阶段，当前是技术原型；本轮不做五库验收。</li>
+          <li>测试框架已接通；真实库测试未运行时按“未运行”标注，不当作通过。</li>
+        </ol>
+      </div>
+      <div class="footer-card">
+        <h3>明确不做</h3>
+        <ul>
+          <li>不现场跑真实大库转换、不现场编译。</li>
+          <li>不伪造数据；不把 <code>TOTAL: 0</code> 说成测试通过。</li>
+          <li>不谈“五库已满足”“已完成正式验收”。</li>
+        </ul>
+      </div>
+      <div class="footer-card">
+        <h3>复算命令</h3>
+        <pre class="code-inline">python -m unittest discover -s xdtranc/tests -q
+python -m unittest discover -s xdtranc/validation/tests -q
+python -m unittest discover -s xdtranc/frontend/tests -q
+python web-demo/tools/build_data.py</pre>
+      </div>
+      <div class="footer-card">
+        <h3>本页数据</h3>
+        <p id="dataMeta"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="data/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
