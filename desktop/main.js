@@ -366,10 +366,14 @@ ipcMain.handle('run-engine', async (event, request) => {
   } else {
     const source = path.resolve(request.source || '');
     if (!fs.existsSync(source) || !fs.statSync(source).isDirectory()) throw new Error('源码目录不存在');
-    const gate = await runComplianceGate(source);
-    if (!gate.allowed) {
-      const suffix = gate.library_id ? ` [${gate.library_id}]` : '';
-      throw new Error(`源码上传未通过合规门禁：${gate.reason}${suffix}`);
+    // analyze 只在本机跑 Clang/heuristic，不上传源码，不需要授权门禁。
+    // convert 会把分块发给模型，必须先通过合规判定。
+    if (mode === 'convert') {
+      const gate = await runComplianceGate(source);
+      if (!gate.allowed) {
+        const suffix = gate.library_id ? ` [${gate.library_id}]` : '';
+        throw new Error(`源码上传未通过合规门禁：${gate.reason}${suffix}`);
+      }
     }
     const runName = safeRunName(request.runName);
     output = path.join(RUNS, runName);
